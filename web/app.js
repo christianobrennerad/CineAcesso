@@ -1,7 +1,14 @@
 'use strict';
 const $=id=>document.getElementById(id), mode=new URLSearchParams(location.search).get('mode')||'home';
 $( ['home','admin','visitor'].includes(mode)?mode:'home').hidden=false;
-for(const [id,cls] of [['contrast','contrast'],['large','large']]){const b=$(id);b.onclick=()=>{const on=document.documentElement.classList.toggle(cls);b.setAttribute('aria-pressed',on);localStorage.setItem(cls,on?'1':'0')};if(localStorage.getItem(cls)==='1'){document.documentElement.classList.add(cls);b.setAttribute('aria-pressed','true')}}
+function readPref(k){try{return localStorage.getItem(k)}catch{return null}}
+function writePref(k,v){try{localStorage.setItem(k,v)}catch{}}
+for(const [id,cls] of [['contrast','contrast'],['large','large']]){
+ const b=$(id);
+ function set(on){document.documentElement.classList.toggle(cls,on);b.setAttribute('aria-pressed',String(on));if(id==='contrast')b.textContent='Alto contraste: '+(on?'ligado':'desligado')}
+ set(readPref(cls)==='1');
+ b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';set(on);writePref(cls,on?'1':'0')});
+}
 const appearanceMedia=window.matchMedia('(prefers-color-scheme: dark)');
 let appearance='system';
 try{const saved=localStorage.getItem('cine-theme');if(['light','dark','system'].includes(saved))appearance=saved}catch{}
