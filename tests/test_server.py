@@ -1,0 +1,63 @@
+import os,tempfile
+os.environ['CINE_DATA']=tempfile.mkdtemp();os.environ['CINE_TOKEN']='test-token'
+from fastapi.testclient import TestClient
+from server import app,state,snapshot
+c=TestClient(app); h={'x-admin-token':'test-token'}
+def test_flow():
+    assert c.get('/api/state').status_code==200
+    assert c.post('/api/films',json={'title':'Curta'}).status_code==403
+    f=c.post('/api/films',headers=h,json={'title':'Curta teste'}).json();fid=f['id']
+    body={'film':fid,'position':10,'playing':True}
+    assert c.post('/api/control',headers=h,json=body).status_code==400
+    for kind in ['video','audio']: assert c.put(f'/api/films/{fid}/{kind}',headers=h,content=b'test-media').status_code==200
+    assert c.post('/api/control',headers=h,json=body).status_code==200
+    assert 12.9<snapshot(state['updated']+3)['position']<13.1
+    assert c.get(f'/media/{fid}-audio.mp3').content==b'test-media'
+    assert c.get(f'/media/{fid}-audio.mp3',headers={'Range':'bytes=0-3'}).status_code==206
+    assert c.delete(f'/api/films/{fid}',headers=h).status_code==409
+    assert c.post('/api/control',headers=h,json={'film':fid,'position':20,'playing':False}).status_code==200
+    assert snapshot(state['updated']+5)['position']==20
+    assert c.post('/api/control',headers=h,json={'film':None,'position':0,'playing':False}).status_code==200
+    assert c.delete(f'/api/films/{fid}',headers=h).status_code==200
+    assert c.get('/api/qr',params={'url':'http://localhost:8000/?mode=visitor'}).content.startswith(b'\x89PNG')
+
+def test_presence_and_metrics():
+    assert c.get('/api/metrics').status_code==403
+    assert c.post('/api/presence',json={'id':'invalid'}).status_code==400
+    for ident,drift in [('a'*32,.1),('b'*32,.7)]:
+        assert c.post('/api/presence',json={'id':ident,'ready':True,'drift':drift}).status_code==200
+    m=c.get('/api/metrics',headers=h).json()
+    assert m=={'connected':2,'ready':2,'meanDrift':.4,'outOfSync':1}
+    assert c.get('/ouvir',follow_redirects=False).status_code==307
+
+def test_order_and_expiry():
+    a=c.post('/api/films',headers=h,json={'title':'A'}).json()['id'];b=c.post('/api/films',headers=h,json={'title':'B'}).json()['id']
+    assert c.patch(f'/api/films/{b}/order',headers=h,json={'direction':-1}).status_code==200
+    assert [f['id'] for f in snapshot()['films']][-2:]==[b,a]
+    for kind in ['video','audio']:c.put(f'/api/films/{a}/{kind}',headers=h,content=b'test-media')
+    c.post('/api/control',headers=h,json={'film':a,'position':10,'playing':True})
+    s=snapshot(state['updated']+10);assert s['playing'] is False and s['position']==14
+    c.post('/api/control',headers=h,json={'film':None,'position':0,'playing':False})
+    for f in [a,b]:c.delete(f'/api/films/{f}',headers=h)
+
+def test_external_audio_only():
+    f=c.post('/api/films',headers=h,json={'title':'Externo','mode':'external'}).json();fid=f['id']
+    assert f['mode']=='external'
+    assert c.put(f'/api/films/{fid}/audio',headers=h,content=b'test-media').status_code==200
+    assert c.post('/api/control',headers=h,json={'film':fid,'position':12,'playing':True}).status_code==200
+    assert 13.9<snapshot(state['updated']+2)['position']<14.1
+    assert c.post('/api/control',headers=h,json={'film':fid,'position':14,'playing':False}).status_code==200
+    assert snapshot(state['updated']+2)['position']==14
+    c.post('/api/control',headers=h,json={'film':None,'position':0,'playing':False})
+    assert c.delete(f'/api/films/{fid}',headers=h).status_code==200
+
+def test_public_address(monkeypatch):
+    monkeypatch.delenv('CINE_PUBLIC_URL',raising=False)
+    a=c.get('/api/address').json()
+    assert a['url']==a['localUrl'] and a['publicUrl'] is None
+    monkeypatch.setenv('CINE_PUBLIC_URL','https://cine.example.org/')
+    a=c.get('/api/address').json()
+    assert a['url']==a['publicUrl']=='https://cine.example.org/ouvir'
+    assert c.get('/api/qr',params={'url':a['url']}).status_code==200
+    monkeypatch.setenv('CINE_PUBLIC_URL','http://cine.example.org')
+    assert c.get('/api/address').status_code==500
