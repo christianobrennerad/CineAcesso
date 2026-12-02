@@ -2,6 +2,13 @@
 const $=id=>document.getElementById(id), mode=new URLSearchParams(location.search).get('mode')||'home';
 $( ['home','admin','visitor'].includes(mode)?mode:'home').hidden=false;
 for(const [id,cls] of [['contrast','contrast'],['large','large']]){const b=$(id);b.onclick=()=>{const on=document.documentElement.classList.toggle(cls);b.setAttribute('aria-pressed',on);localStorage.setItem(cls,on?'1':'0')};if(localStorage.getItem(cls)==='1'){document.documentElement.classList.add(cls);b.setAttribute('aria-pressed','true')}}
+const appearanceMedia=window.matchMedia('(prefers-color-scheme: dark)');
+let appearance='system';
+try{const saved=localStorage.getItem('cine-theme');if(['light','dark','system'].includes(saved))appearance=saved}catch{}
+function applyAppearance(){document.documentElement.dataset.theme=appearance==='system'?(appearanceMedia.matches?'dark':'light'):appearance;for(const r of document.querySelectorAll('input[name="theme"]'))r.checked=r.value===appearance}
+for(const r of document.querySelectorAll('input[name="theme"]'))r.addEventListener('change',()=>{if(!r.checked)return;appearance=r.value;try{localStorage.setItem('cine-theme',appearance)}catch{}applyAppearance()});
+if(appearanceMedia.addEventListener)appearanceMedia.addEventListener('change',applyAppearance);else appearanceMedia.addListener(applyAppearance);
+applyAppearance();
 function say(id,t){if($(id).textContent!==t)$(id).textContent=t}
 async function api(path,options={}){const r=await fetch('/api/'+path,{cache:'no-store',...options});if(!r.ok){let msg;try{msg=(await r.json()).detail}catch{}throw Error(msg||`Erro ${r.status}`)}return r.json()}
 const adminHeaders=()=>({'x-admin-token':$('key').value});
