@@ -17,11 +17,11 @@ pip install -r requirements.txt
 python server.py
 ```
 
-Abra http://localhost:8000/?mode=admin e copie a chave administrativa exibida no terminal. Conecte os celulares à mesma rede Wi-Fi; verifique o firewall e possíveis bloqueios entre dispositivos. Não exponha diretamente o servidor HTTP à internet.
+Abra http://localhost:8000/admin e copie a chave administrativa exibida no terminal. Conecte os celulares à mesma rede Wi-Fi; verifique o firewall e possíveis bloqueios entre dispositivos. Não exponha diretamente o servidor HTTP à internet.
 
 ## Hospedagem pública HTTPS
 
-O Dockerfile permite implantação em uma hospedagem de contêineres. Configure CINE_PUBLIC_URL com a origem HTTPS pública (sem caminho), CINE_TOKEN com uma chave aleatória forte e PORT conforme o serviço. Monte armazenamento persistente em /app/data (ou configure CINE_DATA). Use apenas uma instância/processo, pois a sessão está em memória. Desative a suspensão automática durante a mostra. O painel estará em /?mode=admin e o link do visitante em /ouvir. O QR será gerado a partir do endereço público. Não divulgue a chave administrativa. GitHub Pages não executa o servidor Python. A hospedagem pública está provisionada; o endereço deve ser confirmado no painel Render.
+O Dockerfile permite implantação em uma hospedagem de contêineres. Configure CINE_PUBLIC_URL com a origem HTTPS pública (sem caminho), CINE_TOKEN com uma chave aleatória forte e PORT conforme o serviço. Monte armazenamento persistente em /app/data (ou configure CINE_DATA). Use apenas uma instância/processo, pois a sessão está em memória. Desative a suspensão automática durante a mostra. O painel estará em /admin e o link do visitante em /ouvir. O QR será gerado a partir do endereço público. Não divulgue a chave administrativa. GitHub Pages não executa o servidor Python. A hospedagem pública está provisionada; o endereço deve ser confirmado no painel Render.
 
 Para um ensaio temporário, um túnel HTTPS (por exemplo, cloudflared tunnel --url http://localhost:8000) permite testar dados móveis. O endereço temporário pode mudar; não é indicado como infraestrutura definitiva. Use apenas mídia cuja exposição pública esteja autorizada.
 
@@ -66,3 +66,6 @@ O Sonora AD nasceu no ambiente universitário e encontra-se em desenvolvimento e
 
 ## Acessibilidade 3.0
 Tutorial falado, teste de fones por tom suave, preparação em cinco etapas, avisos configuráveis, personalização de texto e paleta, modo simplificado, voz opcional ao foco, vibração opcional, Wake Lock e Media Session quando disponíveis, preparação manual da próxima faixa e manifesto PWA. O service worker armazena apenas recursos estáticos, nunca estado da sessão ou mídia. A instalação e a execução em segundo plano dependem do navegador. A homologação real com leitores de tela e participantes voluntários permanece necessária.
+
+## Acesso administrativo 3.1
+Acesse /admin com CINE_TOKEN. O painel só é servido após autenticação. Sessão HttpOnly, SameSite=Strict, Secure em HTTPS e expiração fixa de 8 horas. Cinco tentativas incorretas por IP em cinco minutos. O token por cabeçalho continua disponível para scripts autorizados. Visitantes não precisam de senha. Sessões administrativas são invalidadas em reinício. Use uma chave fixa forte na hospedagem e nunca divulgue a chave. Não saia do painel durante a exibição.
