@@ -160,8 +160,11 @@ if(mode==='visitor'){
    announce(label+'. '+value);
  });
  function filmAudible(){return ['audio','preview','video','testSample'].some(id=>{const m=$(id);return m&&!m.paused&&!m.ended})}
- function irisSpeaking(on){const p=$('irisPortrait');if(!p)return;p.dataset.speaking=String(on);if($('irisSpeechIndicator'))$('irisSpeechIndicator').textContent=on?'Iris está falando…':'Pronta para conversar';}
- function stop(message){irisSpeaking(false);generation++;running=false;paused=false;if(supported)synth.cancel();utterance=null;pause.disabled=true;pause.textContent='Pausar leitura';if(message)status.textContent=message}
+ let irisMonitor=null;
+ function irisSpeaking(on){const p=$('irisPortrait');if(!p)return;const next=String(on);if(p.dataset.speaking!==next){p.dataset.speaking=next;document.dispatchEvent(new CustomEvent('sonora:iris-speaking',{detail:on}));}if($('irisSpeechIndicator'))$('irisSpeechIndicator').textContent=on?'Iris está falando…':'Pronta para conversar';}
+ function monitorIris(token){clearInterval(irisMonitor);irisMonitor=setInterval(()=>{if(token!==generation||!running){clearInterval(irisMonitor);irisSpeaking(false);return}irisSpeaking(lastScope.startsWith('iris')&&!paused&&!filmAudible()&&!!synth.speaking&&!synth.paused)},80);}
+
+ function stop(message){clearInterval(irisMonitor);irisSpeaking(false);generation++;running=false;paused=false;if(supported)synth.cancel();utterance=null;pause.disabled=true;pause.textContent='Pausar leitura';if(message)status.textContent=message}
  function visible(el){return !el.closest('[hidden],[aria-hidden="true"]')&&el.getClientRects().length>0}
  function parts(root){return Array.from(root.querySelectorAll('h1,h2,h3,p,li,label,summary,dt,dd,.film strong')).filter(el=>visible(el)&&!el.closest('.reader-panel')&&!el.querySelector('input[type=password]')).map(el=>el.textContent.trim()).filter(Boolean)}
  function content(scope){
@@ -194,7 +197,7 @@ if(mode==='visitor'){
    utterance.onresume=()=>{if(token===generation&&isIris)irisSpeaking(true)};
    utterance.onend=()=>{if(token!==generation)return;irisSpeaking(false);index++;next(token)};
    utterance.onerror=e=>{if(token===generation)stop('Não foi possível reproduzir a leitura. Verifique as vozes do dispositivo ou use o leitor de tela.')};
-   try{synth.speak(utterance)}catch{stop('Não foi possível iniciar a leitura.');}
+   try{synth.speak(utterance);if(isIris)monitorIris(token)}catch{stop('Não foi possível iniciar a leitura.');}
  }
  function start(scope){panel.hidden=false;lastScope=scope;if(screenReader){status.textContent='Modo leitor de tela ativo. Use seu leitor para consultar o texto ou desative esse modo para ouvir a voz da Iris.';return}if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(!femaleVoice()){voiceNotice();stop('Nenhuma voz feminina em português disponível neste dispositivo. Consulte o texto ou seu leitor de tela.');return}if(filmAudible()){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}stop();chunks=[scope.startsWith('iris')?'':scope==='program'?'Ouvir programação.':scope==='metrics'?'Ouvir indicadores.':scope==='tutorial'?'Ouvir tutorial.':scope==='session'?'Ouvir situação da sessão.':'Ouvir informações do site.',...content(scope)].filter(Boolean);index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';next(generation)}
  if($('irisDescriptionPlay'))$('irisDescriptionPlay').onclick=()=>start('irisDescription');if($('irisWelcomePlay'))$('irisWelcomePlay').onclick=()=>start('irisWelcome');if($('irisSpeak'))$('irisSpeak').onclick=()=>start('iris');if($('irisVoiceTest')){$('irisVoiceTest').onclick=()=>{voiceNotice();start('irisVoiceTest')};}if($('readEventProgram'))$('readEventProgram').onclick=()=>start('eventProgram');$('tutorial').onclick=()=>start('tutorial');$('sessionInfo').onclick=()=>start('session');$('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');if($('readMetrics'))$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
@@ -280,4 +283,39 @@ if(mode==='visitor'){
   };
   audio.addEventListener('play',()=>recognition?.abort());
  }
+})();
+
+(function animateIrisFace(){
+ if(mode!=='visitor')return;
+ const portrait=$('irisPortrait'),canvas=$('irisAnimatedFace'),img=portrait?.querySelector('img');
+ if(!canvas||!img)return;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let frame=0,speaking=false,start=0;
+ function reduced(){return motion.matches||document.documentElement.classList.contains('reduce-motion')}
+ function draw(now){
+   if(!speaking||reduced()||!img.complete||!img.naturalWidth){canvas.hidden=true;frame=0;return}
+   canvas.hidden=false;
+   const W=canvas.width,H=canvas.height;
+   ctx.clearRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);
+   // Coordenadas normalizadas no retrato oficial, centradas nos lábios.
+   const x=.40*W,y=.445*H,width=.20*W,height=.105*H;
+   const t=(now-start)/1000,beat=(Math.sin(t*23)+Math.sin(t*34+1.2)*.38+1.38)/2.76;
+   const opening=2+beat*8, centerX=.50*W, centerY=.485*H;
+   ctx.save();
+   // A abertura é confinada à região da boca, preservando óculos, rosto e cabelo.
+   ctx.beginPath();ctx.ellipse(centerX,centerY,width*.50,height*.52,0,0,Math.PI*2);ctx.clip();
+   ctx.drawImage(img,x/W*img.naturalWidth,y/H*img.naturalHeight,width/W*img.naturalWidth,height/H*img.naturalHeight,x,y-opening*.16,width,height+opening*.62);
+   ctx.beginPath();ctx.ellipse(centerX,centerY+opening*.12,width*.30,Math.max(1.6,opening*.48),0,0,Math.PI*2);
+   ctx.fillStyle='#3b201e';ctx.fill();
+   ctx.beginPath();ctx.ellipse(centerX,centerY-opening*.12,width*.25,Math.max(1,opening*.14),0,0,Math.PI*2);ctx.fillStyle='#fff0df';ctx.fill();
+   ctx.restore();frame=requestAnimationFrame(draw);
+ }
+ function change(on){speaking=on;if(frame)cancelAnimationFrame(frame);frame=0;canvas.hidden=true;if(on&&!reduced()){start=performance.now();frame=requestAnimationFrame(draw)}}
+ canvas.hidden=true;
+ document.addEventListener('sonora:iris-speaking',e=>change(e.detail));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)change(false);else if(portrait.dataset.speaking==='true')change(true)});
+ motion.addEventListener?.('change',()=>change(portrait.dataset.speaking==='true'));
+ $('motion')?.addEventListener('click',()=>change(portrait.dataset.speaking==='true'));
+ img.addEventListener('load',()=>{if(speaking)change(true)});
 })();
