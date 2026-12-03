@@ -128,3 +128,6 @@ Cabeçalho com ações prioritárias Iris e Ouvir página, configuração agrupa
 
 ## Versão 4.5 — Experiência e diagnóstico
 Saudação automática uma vez por carregamento da página, velocidade própria da Iris, diagnóstico de conexão/estado de áudio, preparação recolhível, avaliação anônima agregada, relatório JSON administrativo e preparação voluntária de MP3 em cache. O cache não garante reprodução offline nem sincronização sem rede (requisições parciais ainda dependem da rede). A exportação não é backup integral de mídias. A hospedagem gratuita pode perder dados; guarde originais. IA generativa, voz neural, gestão multi-evento com isolamento e estúdio de produção não estão implementados nesta versão.
+
+## Versão 4.6 — Avaliação final e relatório
+Convite voluntário exibido ao encerrar a mostra, formulário anônimo com nota geral, seis critérios opcionais, autonomia, dificuldade e intenção de retorno. Relatório administrativo agregado com distribuição de notas, médias por critério, CSV, impressão/PDF pelo navegador e JSON. Respostas antigas mantidas; os totais acumulam nesta instalação e não são separados por evento. Hospedagem gratuita não garante persistência. Nenhum dado pessoal solicitado.
