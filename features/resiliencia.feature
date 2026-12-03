@@ -1,5 +1,5 @@
 # language: pt
-Funcionalidade: Resiliência e acessibilidade do CineAcesso
+Funcionalidade: Resiliência e acessibilidade do Sonora AD
   Cenário: Envio de áudio corrompido
     Dado um curta cadastrado
     Quando o organizador envia um arquivo MP3 inválido
