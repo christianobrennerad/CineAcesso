@@ -173,3 +173,14 @@ def test_admin_has_no_synthetic_voice_controls():
             assert f'id="{control}"' not in page
         assert 'id="testAudio"' in page and 'id="audioFile"' in page
         assert 'id="readPage"' in client.get('/?mode=visitor').text
+
+
+def test_admin_recovery_revision(monkeypatch,tmp_path):
+    monkeypatch.setattr(server,'PASSWORD_FILE',tmp_path/'password.json')
+    monkeypatch.setattr(server,'RECOVERY_REVISION','test-first')
+    server.store_password('temporary-test-password')
+    assert server.verify_password('temporary-test-password')
+    assert not server.verify_password(server.TOKEN)
+    monkeypatch.setattr(server,'RECOVERY_REVISION','test-second')
+    assert server.verify_password(server.TOKEN)
+    assert not server.verify_password('temporary-test-password')
