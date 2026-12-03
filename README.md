@@ -104,3 +104,6 @@ A narração sintetizada do site e da Iris usa apenas vozes femininas em portugu
 
 ## Versão 3.14 — Iris animada
 O retrato utiliza uma camada de boca animada durante eventos de início, pausa, retomada e encerramento da síntese de voz. O movimento é aproximado, não sincronização fonética exata. A opção de redução de movimento desativa a animação; a audiodescrição mantém prioridade.
+
+## Versão 3.15 — Movimento facial
+Animação localizada em canvas, acionada por eventos de síntese e monitoramento de speechSynthesis.speaking. A boca alterna abertura durante a fala; não é lip-sync fonético. A imagem original permanece em repouso e quando a redução de movimento está ativa.
