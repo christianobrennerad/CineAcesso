@@ -294,7 +294,7 @@ def qr(url:str):
     if parsed.scheme not in ('http','https') or not parsed.hostname or parsed.username or parsed.password or len(url)>500: raise HTTPException(400)
     buf=io.BytesIO(); qrcode.make(url).save(buf,format='PNG'); return Response(buf.getvalue(),media_type='image/png')
 @app.get('/api/address')
-def address():
+def address(req:Request):
     try:
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
             s.connect(('192.0.2.1',80)); ip=s.getsockname()[0]
@@ -302,9 +302,18 @@ def address():
     local=f'http://{ip}:{os.environ.get("PORT","8000")}/ouvir'
     public=os.environ.get('CINE_PUBLIC_URL','').strip().rstrip('/')
     if public:
-        parsed=urlsplit(public)
-        if parsed.scheme!='https' or not parsed.hostname or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
-            raise HTTPException(500,'CINE_PUBLIC_URL deve ser uma origem HTTPS sem caminho')
+        try:
+            parsed=urlsplit(public)
+            if parsed.scheme!='https' or not parsed.hostname or parsed.username or parsed.password or parsed.path not in ('','/ouvir') or parsed.query or parsed.fragment:
+                raise ValueError('Origem inválida')
+            public=f'https://{parsed.netloc}'
+        except ValueError:
+            print('CINE_PUBLIC_URL inválido; usando endereço padrão quando disponível.',flush=True)
+            public=''
+    if not public:
+        external=os.environ.get('RENDER_EXTERNAL_URL','').strip().rstrip('/')
+        if external.startswith('https://'):
+            public=external
     return {'url':public+'/ouvir' if public else local,'localUrl':local,'publicUrl':public+'/ouvir' if public else None}
 @app.middleware('http')
 async def page_cache(req,call_next):
