@@ -22,9 +22,23 @@ test('keyboard and labels',async({page})=>{
  await expect(page.getByRole('button',{name:'Testar áudio',exact:true})).toBeVisible();
 });
 test('axe accessibility WCAG A and AA',async({page})=>{
- for(const path of ['/', '/?mode=visitor','/?mode=admin']){
+ for(const path of ['/', '/?mode=visitor','/admin']){
   await page.goto(path);
   const results=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
   expect(results.violations,JSON.stringify(results.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})))).toEqual([]);
  }
+});
+
+test('admin login required and logout revokes session',async({page})=>{
+ await page.goto('/');
+ await expect(page.getByText('Organizar mostra',{exact:true})).toHaveCount(0);
+ await page.goto('/admin');
+ await expect(page.getByRole('heading',{name:'Acesso administrativo'})).toBeVisible();
+ await expect(page.locator('#upload')).toHaveCount(0);
+ await page.locator('#adminPassword').fill('ci-test-token');
+ await page.getByRole('button',{name:'Entrar na administração'}).click();
+ await expect(page.locator('#upload')).toBeVisible();
+ page.on('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Sair da administração'}).click();
+ await expect(page.getByRole('heading',{name:'Acesso administrativo'})).toBeVisible();
 });
