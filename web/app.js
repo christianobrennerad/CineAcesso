@@ -1,6 +1,6 @@
 'use strict';
-const $=id=>document.getElementById(id), requestedMode=new URLSearchParams(location.search).get('mode'), mode=['home','admin','visitor'].includes(requestedMode)?requestedMode:'home';
-$( ['home','admin','visitor'].includes(mode)?mode:'home').hidden=false;
+const $=id=>document.getElementById(id), requestedMode=document.body.dataset.mode||'home', mode=['home','admin','visitor','login'].includes(requestedMode)?requestedMode:'home';
+$( ['home','admin','visitor','login'].includes(mode)?mode:'home').hidden=false;
 function readPref(k){try{return localStorage.getItem(k)}catch{return null}}
 function writePref(k,v){try{localStorage.setItem(k,v)}catch{}}
 for(const [id,cls] of [['contrast','contrast'],['large','large'],['motion','reduce-motion']]){
@@ -19,10 +19,15 @@ if(appearanceMedia.addEventListener)appearanceMedia.addEventListener('change',ap
 applyAppearance();
 if(mode==='visitor'){$('visitorNav').hidden=false;$('openSettings').onclick=()=>{const s=document.querySelector('.settings');s.open=true;s.querySelector('summary').focus();s.scrollIntoView({block:'nearest'})}}
 function say(id,t){if($(id).textContent!==t){$(id).textContent=t;document.dispatchEvent(new CustomEvent('sonora:status',{detail:{id,text:t}}))}}
-async function api(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(), options.method==='PUT'?120000:8000);let r;try{r=await fetch('/api/'+path,{cache:'no-store',...options,signal:controller.signal})}finally{clearTimeout(timer)};if(!r.ok){let msg;try{msg=(await r.json()).detail}catch{}throw Error(msg||`Erro ${r.status}`)}return r.json()}
-const adminHeaders=()=>({'x-admin-token':$('key').value});
+async function api(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(), options.method==='PUT'?120000:8000);let r;try{r=await fetch('/api/'+path,{cache:'no-store',...options,signal:controller.signal})}finally{clearTimeout(timer)};if(!r.ok){if(mode==='admin'&&r.status===403){location.replace('/admin');throw Error('Sessão administrativa expirada.')}let msg;try{msg=(await r.json()).detail}catch{}throw Error(msg||`Erro ${r.status}`)}return r.json()}
+const adminHeaders=()=>({'x-sonora-admin':'1'});
 const json=(method,body)=>({method,headers:{...adminHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+if(mode==='login'){
+ $('adminLogin').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await api('admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('adminPassword').value})});$('adminPassword').value='';location.replace('/admin')}catch(err){say('loginStatus',err.message);$('adminPassword').focus()}finally{button.disabled=false}};
+}
 if(mode==='admin'){
+ $('adminLogout').onclick=async()=>{if(!confirm('Sair da administração? A transmissão será interrompida se este painel estiver controlando a sessão.'))return;try{await api('admin/logout',{method:'POST',headers:adminHeaders()});location.replace('/admin')}catch(e){say('projectionStatus',e.message)}};
+ setInterval(()=>api('admin/session').catch(()=>{}),30000);
  const video=$('video'),preview=$('preview');let selected=null, program=[], rehearsal=false, combined=false, queue=Promise.resolve(), version=0, lastSent=0,pendingHeartbeat=false;
  const ready=f=>!!(f.audio&&(f.mode==='external'||f.video));let extPos=0,extStart=0,extPlaying=false;const external=()=>selected?.mode==='external';const extTime=()=>Math.min(selected?.audioDuration||86400,extPos+(extPlaying?(performance.now()-extStart)/1000:0));
  function send(force=false){if(!selected||rehearsal)return Promise.resolve();if(!force&&Date.now()-lastSent<900)return Promise.resolve();lastSent=Date.now();const current=version;if(!force&&pendingHeartbeat)return queue;pendingHeartbeat=true;queue=queue.catch(()=>{}).then(()=>current===version&&selected&&!rehearsal?api('control',json('POST',{film:selected.id,position:external()?extTime():video.currentTime||0,playing:external()?extPlaying:!video.paused&&!video.ended&&!video.seeking})):null).catch(e=>say('projectionStatus',e.message)).finally(()=>{pendingHeartbeat=false});return queue}
@@ -38,7 +43,7 @@ if(mode==='admin'){
  $('syncPreview').onclick=()=>{if(!selected||!rehearsal){say('projectionStatus','Ative o ensaio local primeiro.');return}combined=true;preview.hidden=false;preview.currentTime=video.currentTime;preview.play().catch(()=>{});video.play().catch(()=>{});};
  for(const ev of ['pause','ended'])video.addEventListener(ev,()=>{if(combined)preview.pause()});video.addEventListener('seeked',()=>{if(combined)preview.currentTime=video.currentTime});video.addEventListener('timeupdate',()=>{if(combined&&!video.paused){if(Math.abs(preview.currentTime-video.currentTime)>.35)preview.currentTime=video.currentTime;if(preview.paused)preview.play().catch(()=>{})}});
  $('nextFilm').onclick=()=>{const i=program.findIndex(f=>f.id===selected?.id);const next=program.findIndex((f,j)=>j>i&&ready(f));if(next<0){say('projectionStatus','Fim da programação.');return} $('filmList').children[next].querySelector('button').click();};
- setInterval(async()=>{if(!$('key').value)return;try{const m=await api('metrics',{headers:adminHeaders()});$('metricConnected').textContent=m.connected;$('metricReady').textContent=m.ready;$('metricDrift').textContent=m.meanDrift===null?'—':m.meanDrift+' s';$('metricOut').textContent=m.outOfSync;say('metrics',`${m.connected} conectados · ${m.ready} com áudio preparado · desvio médio ${m.meanDrift===null?'—':m.meanDrift+' s'} · ${m.outOfSync} acima de 350 ms`)}catch(e){say('metrics',e.message)}},3000); 
+ setInterval(async()=>{try{const m=await api('metrics',{headers:adminHeaders()});$('metricConnected').textContent=m.connected;$('metricReady').textContent=m.ready;$('metricDrift').textContent=m.meanDrift===null?'—':m.meanDrift+' s';$('metricOut').textContent=m.outOfSync;say('metrics',`${m.connected} conectados · ${m.ready} com áudio preparado · desvio médio ${m.meanDrift===null?'—':m.meanDrift+' s'} · ${m.outOfSync} acima de 350 ms`)}catch(e){say('metrics',e.message)}},3000); 
  $('finish').onclick=async()=>{extPlaying=false;$('externalControls').hidden=true;video.pause();preview.pause();version++;selected=null;await queue;try{await api('control',json('POST',{film:null,position:0,playing:false,ended:true}));video.removeAttribute('src');video.load();say('projectionStatus','Sessão encerrada.')}catch(e){say('projectionStatus',e.message)}};refresh().catch(e=>say('uploadStatus',e.message));
 }
 if(mode==='visitor'){
@@ -82,7 +87,7 @@ if(mode==='visitor'){
  renderSR();
  srButton.onclick=()=>{screenReader=!screenReader;writePref('cine-screen-reader',screenReader?'1':'0');if(screenReader){speakControls=false;stop('Modo leitor de tela ativado.');controlUtterance=null}else{speakControls=readPref('cine-speak-controls')!=='0'}renderSR();$('controlVoiceStatus').textContent=screenReader?'Modo leitor de tela ativado. Voz dos botões desativada.':'Modo leitor de tela desativado.'};
  voiceButton.addEventListener('click',()=>{speakControls=!speakControls;writePref('cine-speak-controls',speakControls?'1':'0');renderVoice();if(!speakControls&&controlUtterance){synth.cancel();controlUtterance=null}if(!supported)$('controlVoiceStatus').textContent='Voz indisponível neste navegador. Utilize um leitor de tela.'});
- const readingActions=new Set(['tutorial','sessionInfo','headphoneTest','stopTest','readPage','readProgram','readMetrics','readNav','readerRepeat','readerPause','readerStop']);
+ const readingActions=new Set(['adminLogout','tutorial','sessionInfo','headphoneTest','stopTest','readPage','readProgram','readMetrics','readNav','readerRepeat','readerPause','readerStop']);
  document.addEventListener('click',e=>{
    const el=e.target instanceof Element?e.target.closest('button,a[href],summary,input[type=radio],input[type=checkbox]'):null;
    if(!el||el.disabled||el.closest('[hidden]')||!speakControls||!supported)return;
@@ -113,14 +118,14 @@ if(mode==='visitor'){
  function content(scope){
    if(scope==='program'){const list=$('visitorProgram');const items=Array.from(list.children).map((el,i)=>'Curta '+(i+1)+'. '+el.textContent.trim());return ['Programação da mostra.',...(items.length?items:['A programação ainda não foi cadastrada.'])]}
    if(scope==='metrics')return ['Monitoramento da sessão.', $('metrics').textContent.trim()];
-   const root=$( ['home','admin','visitor'].includes(mode)?mode:'home');
+   const root=$( ['home','admin','visitor','login'].includes(mode)?mode:'home');
    if(scope==='tutorial')return ['Bem-vindo ao Sonora A D. Conecte seus fones. Selecione Testar áudio e confirme que ouviu o teste. Consulte a programação. Ative a audiodescrição e mantenha a página aberta. O áudio acompanhará a projeção. Se houver perda de conexão, aguarde a reconexão. Você pode usar os controles de acessibilidade e sincronização.'];
    if(scope==='session')return [$('connection').textContent,$('sessionNotice').textContent,$('audioStatus').textContent,$('accessibleTime').textContent];
    const intro=['Sonora AD. O cinema se sente.'];
    if(mode==='home')intro.push('Este aplicativo permite ouvir audiodescrições pré-gravadas em sincronia com os filmes exibidos no telão.');
    const items=parts(root).filter(t=>!/^Chave do organizador/.test(t));
    if(mode==='visitor'&&!$('visitorProgram').children.length)items.push('A programação ainda não foi cadastrada.');
-   const guide=mode==='home'?'Para participar, selecione Entrar na sessão. Para gerenciar uma mostra, selecione Organizar mostra.':mode==='visitor'?'Use o botão Ativar audiodescrição para ouvir o filme. Você pode consultar a programação e abrir os controles de áudio e sincronização.':'Use os controles para cadastrar áudios, gerar o QR Code, organizar a programação e iniciar ou pausar a sessão.';
+   const guide=mode==='home'?'Para participar, selecione Entrar na sessão.':mode==='visitor'?'Use o botão Ativar audiodescrição para ouvir o filme. Você pode consultar a programação e abrir os controles de áudio e sincronização.':mode==='login'?'Informe a chave administrativa para acessar o painel.':'Use os controles para cadastrar áudios, gerar o QR Code, organizar a programação e iniciar ou pausar a sessão.';
    return [...intro,...items,guide,...parts(document.querySelector('footer')),'No menu Acessibilidade e aparência, escolha tema claro, escuro ou do sistema, alto contraste, ampliação de texto e redução de movimento.'];
  }
  function next(token){
@@ -133,7 +138,7 @@ if(mode==='visitor'){
    synth.speak(utterance);
  }
  function start(scope){panel.hidden=false;lastScope=scope;if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(filmAudible()){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}stop();chunks=[scope==='program'?'Ouvir programação.':scope==='metrics'?'Ouvir indicadores.':scope==='tutorial'?'Ouvir tutorial.':scope==='session'?'Ouvir situação da sessão.':'Ouvir informações do site.',...content(scope)];index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';next(generation)}
- $('tutorial').onclick=()=>start('tutorial');$('sessionInfo').onclick=()=>start('session');$('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
+ $('tutorial').onclick=()=>start('tutorial');$('sessionInfo').onclick=()=>start('session');$('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');if($('readMetrics'))$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
  pause.onclick=()=>{if(!running||!supported)return;if(paused){synth.resume();paused=false;pause.textContent='Pausar leitura';status.textContent='Leitura retomada.'}else{synth.pause();paused=true;pause.textContent='Retomar leitura';status.textContent='Leitura pausada.'}};
  $('readerStop').onclick=()=>stop('Leitura interrompida.');repeat.onclick=()=>start(lastScope);
  $('readerRate').onchange=()=>{if(running)start(lastScope)};
