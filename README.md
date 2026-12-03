@@ -75,3 +75,6 @@ A tela de login permite mostrar e ocultar a senha digitada. No painel, Alterar s
 
 ## Versão 3.3
 A síntese de voz, leitura do site e avisos falados são exclusivos do ambiente público. A administração e o login mantêm acessibilidade semântica e visual, e os recursos de cadastro, teste manual e sincronização de audiodescrição permanecem disponíveis ao operador.
+
+## Recuperação de acesso 3.5
+A revisão SONORA_PASSWORD_RESET permite recuperar acesso sem apagar arquivos manualmente. Altere seu valor no Render (por exemplo, de 1 para 2), mantendo CINE_TOKEN com a senha desejada, e implante. O hash interno anterior deixa de ser utilizado; o login volta a usar CINE_TOKEN. Depois, uma nova alteração de senha pelo painel cria um hash associado à revisão atual. A migração 3.5 invalida hashes legados sem revisão. Os logs informam apenas a fonte da credencial e a categoria da recusa, nunca a senha configurada.
