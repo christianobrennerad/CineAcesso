@@ -135,12 +135,12 @@ if(mode==='visitor'){
  renderSR();
  srButton.onclick=()=>{screenReader=!screenReader;writePref('cine-screen-reader',screenReader?'1':'0');if(screenReader){speakControls=false;stop('Modo leitor de tela ativado.');controlUtterance=null}else{speakControls=readPref('cine-speak-controls')!=='0'}renderSR();$('controlVoiceStatus').textContent=screenReader?'Modo leitor de tela ativado. Voz dos botões desativada.':'Modo leitor de tela desativado.'};
  voiceButton.addEventListener('click',()=>{speakControls=!speakControls;writePref('cine-speak-controls',speakControls?'1':'0');renderVoice();if(!speakControls&&controlUtterance){synth.cancel();controlUtterance=null}if(!supported)$('controlVoiceStatus').textContent='Voz indisponível neste navegador. Utilize um leitor de tela.'});
- const readingActions=new Set(['irisOpen','irisStop','irisHelp','irisHuman','irisDescriptionPlay','irisWelcomePlay','irisVoiceTest','irisSpeak','irisMic','irisSend','readEventProgram','adminLogout','tutorial','sessionInfo','headphoneTest','stopTest','readPage','readProgram','readMetrics','readNav','readerRepeat','readerPause','readerStop']);
+ const readingActions=new Set(['irisAccessMenu','irisAudioMenu','irisToolsBack','irisOpen','irisStop','irisHelp','irisHuman','irisDescriptionPlay','irisWelcomePlay','irisVoiceTest','irisSpeak','irisMic','irisSend','readEventProgram','adminLogout','tutorial','sessionInfo','headphoneTest','stopTest','readPage','readProgram','readMetrics','readNav','readerRepeat','readerPause','readerStop']);
  document.addEventListener('click',e=>{
    const el=e.target instanceof Element?e.target.closest('button,a[href],summary,input[type=radio],input[type=checkbox]'):null;
    if(!el||el.disabled||el.closest('[hidden]')||!speakControls||!supported)return;
    if(el.id==='speakControls')return;
-   if(readingActions.has(el.id))return; // Os controles de leitura têm seus próprios anúncios, sem cancelar a narração.
+   if(readingActions.has(el.id)||el.dataset.irisAction)return; // Os controles de leitura têm seus próprios anúncios, sem cancelar a narração.
    if(el.matches('input[type=radio],input[type=checkbox]'))return; // change cobre mouse e teclado.
    const text=(el.getAttribute('aria-label')||el.textContent||'').trim().replace(/\s+/g,' ');
    if(!text||filmAudible()||running)return;
@@ -267,7 +267,46 @@ if(mode==='visitor'){
   return 'Não encontrei uma resposta segura para essa pergunta. Posso ajudar com o programa, os curtas, a audiodescrição, a conexão e a acessibilidade. Para outras informações, consulte a equipe do evento.';
  }
  function append(who,value,cls){const p=document.createElement('p');p.className=cls;const label=document.createElement('strong');label.textContent=who+': ';p.append(label,document.createTextNode(value));chat.append(p);while(chat.children.length>40)chat.firstElementChild.remove()}
- function ask(q){q=q.trim().slice(0,350);if(!q){say('irisActionStatus','Digite ou dite uma pergunta.');input.focus();return}append('Você',q,'iris-question');const n=clean(q);let query=q;if(/^(repita|repete|pode repetir|nao entendi)[.!? ]*$/.test(n)&&lastReply){lastReply='Claro. '+lastReply}else{if(/^(e depois|e o seguinte|e o proximo)[.!? ]*$/.test(n)&&lastTopic==='programa')query='Qual é o próximo curta?';lastReply=response(query);lastTopic=/programa|curta|filme|agenda|horario/.test(clean(query))?'programa':'';}append('Iris',lastReply,'iris-answer');$('irisSpeak').disabled=false;input.value='';say('irisSource',lastTopic==='programa'?'Fonte: programação e sessão publicadas pela organização.':'Fonte: orientações de uso do Sonora AD.');if(auto.checked&&readPref('cine-screen-reader')!=='1'&&audio.paused&&$('testSample').paused)$('irisSpeak').click();}
+
+ const toolsPanel=$('irisTools'),toolsActions=$('irisToolsActions');let activeMenu='';
+ const menus={access:[['contrast','Alternar contraste'],['theme','Alternar tema claro e escuro'],['larger','Aumentar texto'],['smaller','Diminuir texto'],['reader','Alternar modo leitor de tela'],['speech','Configurar leitura em voz alta'],['simple','Alternar modo simplificado']],audio:[['silent','Não consigo ouvir nada'],['volume','Volume muito baixo'],['delay','Áudio atrasado ou adiantado'],['test','Testar meus fones'],['stopTest','Parar teste dos fones'],['connection','Áudio interrompendo'],['resync','Sincronizar novamente'],['activate','Ativar audiodescrição']]};
+ function menu(kind){activeMenu=kind;toolsPanel.hidden=false;$('irisAccessMenu').setAttribute('aria-expanded',String(kind==='access'));$('irisAudioMenu').setAttribute('aria-expanded',String(kind==='audio'));say('irisToolsHeading',kind==='access'?'Acessibilidade':'Problemas de áudio');say('irisToolsIntro',kind==='access'?'Escolha o recurso que deseja ajustar.':'Escolha o problema ou execute um teste.');toolsActions.replaceChildren();for(const [id,label] of menus[kind]){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.irisAction=id;b.onclick=()=>runAction(id);toolsActions.append(b)}$('irisToolsHeading').focus()}
+ function hideTools(){toolsPanel.hidden=true;$('irisAccessMenu').setAttribute('aria-expanded','false');$('irisAudioMenu').setAttribute('aria-expanded','false');$(activeMenu==='audio'?'irisAudioMenu':'irisAccessMenu').focus();activeMenu=''}
+ function reply(message){lastReply=message;lastTopic='';append('Iris',message,'iris-answer');$('irisSpeak').disabled=false;say('irisSource','Fonte: controles do Sonora AD.');say('irisActionStatus',message)}
+ function reveal(el){setOpen(false);const detail=el.closest('details');if(detail)detail.open=true;el.focus();el.scrollIntoView({block:'nearest'})}
+ function setText(dir){const el=$('textScale');const next=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+dir));el.selectedIndex=next;el.dispatchEvent(new Event('change'));return 'Tamanho do texto: '+el.selectedOptions[0].textContent+'.'}
+ function runAction(id){
+  const root=document.documentElement;
+  if(id==='access'||id==='audio'){menu(id);return}
+  if(id==='stop'){ $('irisStop').click();return}
+  if(id==='contrast'||id==='contrastOn'||id==='contrastOff'){const b=$('contrast'),on=b.getAttribute('aria-pressed')==='true';if(id==='contrast'||(id==='contrastOn'&&!on)||(id==='contrastOff'&&on))b.click();reply(b.textContent);return}
+  if(['theme','light','dark'].includes(id)){if(id==='theme'||root.dataset.theme!==id)$('quickTheme').click();reply('Tema '+(root.dataset.theme==='light'?'claro':'escuro')+' aplicado.');return}
+  if(id==='larger'||id==='smaller'){reply(setText(id==='larger'?1:-1));return}
+  if(id==='reader'||id==='readerOn'||id==='readerOff'){const b=$('screenReaderMode'),on=b.getAttribute('aria-pressed')==='true';if(id==='reader'||(id==='readerOn'&&!on)||(id==='readerOff'&&on))b.click();reply(b.textContent);return}
+  if(id==='simple'){ $('simpleMode').click();reply($('simpleMode').textContent);return}
+  if(id==='speech'){const s=document.querySelector('.settings');s.open=true;reveal($('speakControls'));return}
+  if(id==='program'){if(mode==='home'){ask('Qual é o programa do evento?');if(readPref('cine-screen-reader')!=='1')$('irisSpeak').click();return}setOpen(false);const b=$('openEventProgram');if(b.getAttribute('aria-expanded')!=='true')b.click();$('readEventProgram').click();return}
+  if(id==='connection'){reply(text('connection')+'. Confira Wi-Fi ou dados móveis e mantenha a página aberta. Se continuar, consulte a equipe.');return}
+  if(mode!=='visitor'){reply('Este controle está disponível na área da sessão. Use Entrar na sessão para continuar.');const a=document.createElement('a');a.href='/ouvir';a.textContent='Entrar na sessão';toolsActions.append(a);return}
+  if(id==='silent'){reply('Confira os fones e o volume de mídia. Verifique o estado da sessão. Você pode testar seus fones ou ativar a audiodescrição usando as opções deste menu.');return}
+  if(id==='volume'){reply('Ajuste o volume de mídia com os botões físicos do aparelho. Também há um controle de volume no aplicativo, quando suportado.');reveal($('volume'));return}
+  if(id==='delay'){reply('Você pode ajustar o atraso ou adiantamento em até 3 segundos. Confira a sincronia com a projeção.');reveal($('offset'));return}
+  if(id==='test'){if(!audio.paused||session?.playing){reply('O teste não será iniciado durante a exibição. Aguarde o intervalo para testar os fones.');return}document.dispatchEvent(new Event('sonora:stopvoice'));$('headphoneTest').click();reply('Teste solicitado. Confira se consegue ouvir a amostra.');return}
+  if(id==='stopTest'){$('stopTest').click();reply('Teste interrompido.');return}
+  if(id==='resync'){if($('activate').getAttribute('aria-pressed')!=='true'){reply('Ative a audiodescrição antes de sincronizar.');return}$('resync').click();reply('Ressincronização solicitada. Confira o resultado na sessão.');return}
+  if(id==='activate'||id==='deactivate'){const b=$('activate'),on=b.getAttribute('aria-pressed')==='true';if((id==='activate'&&!on)||(id==='deactivate'&&on))b.click();reply(id==='activate'?'Audiodescrição solicitada. Confira o estado do áudio na sessão.':'Audiodescrição desativada ou já estava desativada.');return}
+ }
+ function command(n){n=n.replace(/^iris[,.! ]+/,'').replace(/[.!? ]+$/,'').trim();const rules=[
+ [/^(pare de falar|pare a fala|silencio|parar fala)$/,'stop'],[/^(acessibilidade|abrir acessibilidade|recursos de acessibilidade)$/,'access'],[/^(problemas de audio|ajuda com audio)$/,'audio'],
+ [/^(aumente|aumentar|amplie|ampliar) (o )?(texto|fonte|tamanho do texto)$/,'larger'],[/^(diminua|diminuir|reduza|reduzir) (o )?(texto|fonte)$/,'smaller'],
+ [/^(ative|ativar) (o )?(alto )?contraste$/,'contrastOn'],[/^(desative|desativar) (o )?(alto )?contraste$/,'contrastOff'],
+ [/^(deixe a tela branca|tema claro|ative o tema claro|mude para tema claro)$/,'light'],[/^(deixe a tela preta|tema escuro|ative o tema escuro|mude para tema escuro)$/,'dark'],
+ [/^(ative|ativar) (o )?(modo )?leitor de tela$/,'readerOn'],[/^(desative|desativar) (o )?(modo )?leitor de tela$/,'readerOff'],
+ [/^(teste|testar) (os |meus )?fones( de ouvido)?$/,'test'],[/^(pare|parar) (o )?teste( dos fones)?$/,'stopTest'],[/^(sincronize|sincronizar)( novamente| o audio)?$/,'resync'],
+ [/^(ative|ativar) (a )?audiodescricao$/,'activate'],[/^(desative|desativar) (a )?audiodescricao$/,'deactivate'],[/^(leia|ler|ouca|ouvir) (o )?programa( do evento)?$/,'program']];return rules.find(([re])=>re.test(n))?.[1]||''}
+ $('irisAccessMenu').onclick=()=>menu('access');$('irisAudioMenu').onclick=()=>menu('audio');$('irisToolsBack').onclick=hideTools;
+
+ function ask(q){q=q.trim().slice(0,350);if(!q){say('irisActionStatus','Digite ou dite uma pergunta.');input.focus();return}append('Você',q,'iris-question');const n=clean(q);const action=command(n);if(action){input.value='';runAction(action);return}let query=q;if(/^(repita|repete|pode repetir|nao entendi)[.!? ]*$/.test(n)&&lastReply){lastReply='Claro. '+lastReply}else{if(/^(e depois|e o seguinte|e o proximo)[.!? ]*$/.test(n)&&lastTopic==='programa')query='Qual é o próximo curta?';lastReply=response(query);lastTopic=/programa|curta|filme|agenda|horario/.test(clean(query))?'programa':'';}append('Iris',lastReply,'iris-answer');$('irisSpeak').disabled=false;input.value='';say('irisSource',lastTopic==='programa'?'Fonte: programação e sessão publicadas pela organização.':'Fonte: orientações de uso do Sonora AD.');if(auto.checked&&readPref('cine-screen-reader')!=='1'&&audio.paused&&$('testSample').paused)$('irisSpeak').click();}
  function setOpen(on){panel.hidden=!on;open.setAttribute('aria-expanded',String(on));if(on)$('irisHeading').focus();else{recognition?.abort();document.dispatchEvent(new Event('sonora:stopvoice'));open.focus()}}
  $('irisHelp').onclick=()=>ask('O que você pode fazer?');$('irisHuman').onclick=()=>{append('Iris','Procure um integrante identificado da equipe da mostra. Não consigo acionar uma pessoa automaticamente. Se precisar de orientação física, peça auxílio presencial.','iris-answer');$('irisSpeak').disabled=false;say('irisActionStatus','Orientação à equipe exibida.');};
  open.onclick=()=>setOpen(panel.hidden);$('irisClose').onclick=$('irisCloseTop').onclick=()=>setOpen(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)setOpen(false)});
