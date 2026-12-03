@@ -103,3 +103,15 @@ button,a.primary,a.secondary,summary{min-height:44px;overflow-wrap:anywhere}body
 .iris-entry{margin:1rem 0;padding:1rem;border:1px solid var(--border);border-radius:16px;background:var(--panel)}.iris-intro{display:flex;align-items:center;gap:.8rem}.iris-intro h2,.iris-intro p{margin:.15rem 0}.iris-mark{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:var(--accent);color:var(--ink);font-size:1.8rem}.iris-entry #irisOpen{width:100%;margin-top:.8rem}.iris-suggestions{display:flex;flex-wrap:wrap;gap:.5rem}.iris-suggestions button{font-size:.9em}.iris-question,.iris-answer{white-space:pre-wrap;overflow-wrap:anywhere;padding:.75rem;border:1px solid var(--border);border-radius:10px}.iris-answer{border-inline-start:4px solid var(--accent)}#irisHeading:focus{outline:2px solid var(--focus)}
 
 .iris-avatar{width:clamp(80px,24vw,128px);height:auto;aspect-ratio:1;object-fit:contain;border-radius:16px;border:2px solid var(--accent);flex:none;background:#000}.iris-intro{align-items:center}.iris-intro>div{min-width:0}.iris-entry details{margin-block:1rem}.iris-entry button{max-width:100%;white-space:normal}
+
+/* Iris: animação visual vinculada ao ciclo real da síntese de voz. */
+.iris-portrait{position:relative;width:clamp(100px,27vw,160px);aspect-ratio:1;flex:none;overflow:hidden;border-radius:16px;border:2px solid var(--accent);background:#000}
+.iris-portrait .iris-avatar{display:block;width:100%;height:100%;border:0;border-radius:0;object-fit:contain}
+.iris-mouth{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transform-origin:50% 48%}
+.iris-portrait[data-speaking="true"] .iris-mouth{opacity:1;animation:iris-articulation .27s ease-in-out infinite alternate}
+.iris-portrait[data-speaking="true"]{box-shadow:0 0 0 2px var(--accent)}
+.iris-speech-indicator{font-size:.82em;color:var(--muted)}
+.iris-portrait[data-speaking="true"] + div .iris-speech-indicator{color:var(--accent)}
+@keyframes iris-articulation{0%{transform:scale(.94,.32);opacity:.7}45%{transform:scale(.98,.7);opacity:1}100%{transform:scale(.92,var(--mouth-beat,1));opacity:1}}
+.reduce-motion .iris-mouth{animation:none!important;opacity:0!important}
+@media(prefers-reduced-motion:reduce){.iris-mouth{animation:none!important;opacity:0!important}}
