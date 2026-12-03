@@ -3,7 +3,13 @@ const AxeBuilder=require('@axe-core/playwright').default;
 test('visitor accessible controls and preferences',async({page})=>{
  await page.goto('/?mode=visitor');
  await expect(page.getByRole('heading',{name:'Prepare sua experiência'})).toBeVisible();
- await page.getByText('Acessibilidade e aparência',{exact:true}).click();
+ const settings=page.locator('#headerSettings');
+ const summary=settings.locator('summary');
+ await expect(summary).toBeVisible();
+ await expect(summary).toContainText('Acessibilidade');
+ await summary.click();
+ await expect(settings).toHaveAttribute('open','');
+ await expect(page.locator('#textScale')).toBeVisible();
  await page.locator('#textScale').selectOption('2');
  await page.locator('#palette').selectOption('cream');
  await expect(page.locator('html')).toHaveAttribute('data-palette','cream');
