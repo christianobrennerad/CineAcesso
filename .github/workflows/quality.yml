@@ -7,15 +7,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
+          package-manager-cache: false
       - run: mkdir -p artifacts
-      - run: pip install -r requirements.txt pytest httpx
+      - run: pip install -r requirements-dev.txt
       - name: API e backend
         id: api
         run: python -m pytest -q --junitxml=artifacts/pytest.xml
@@ -26,7 +27,13 @@ jobs:
       - name: Instalar ferramentas
         id: deps
         if: '!cancelled()'
-        run: npm install --no-save @playwright/test@1.51.1 @axe-core/playwright@4.10.2 @cucumber/cucumber@11.3.0
+        run: npm install --ignore-scripts
+      - name: Auditoria de dependências JavaScript
+        if: '!cancelled() && steps.deps.outcome == ''success'''
+        run: npm audit --json --audit-level=high > artifacts/npm-audit.json
+      - name: Inventário Python
+        if: '!cancelled()'
+        run: pip freeze > artifacts/python-dependencies.txt
       - name: Instalar Chromium
         id: chromium
         if: '!cancelled() && steps.deps.outcome == ''success'''
@@ -51,7 +58,7 @@ jobs:
         run: python tools/quality_report.py
       - name: Guardar relatórios e evidências
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qualidade-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/

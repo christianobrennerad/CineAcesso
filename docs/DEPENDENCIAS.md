@@ -1,0 +1,3 @@
+# Revisão de dependências — 03/12/2026
+
+Base: execução 161, aprovada (23 pytest, 6 Playwright, 12 Cucumber). Atualização de ambiente de testes, sem alterar código de produção nem contratos do backend. Mantidos Python 3.12 no CI e Ubuntu 24.04. Node 24 e ações com runtime Node 24. Playwright 1.65.2, axe 4.14.1, Cucumber 13.3.0. Migração de httpx para httpx2 conforme https://starlette.dev/testclient/. Versões diretas JS fixadas em package.json; lockfile ainda não versionado. npm audit em JSON e pip freeze em artefatos; auditoria npm falha com vulnerabilidades altas/críticas. Não se presume ausência de avisos transitivos nem vulnerabilidades Python. Aguardar reteste integral; nenhuma alteração no Dockerfile ou nas dependências de produção.

@@ -151,11 +151,11 @@ Sonora-AD/
 ## Qualidade e acessibilidade
 
 ```bash
-pip install pytest httpx
+pip install -r requirements-dev.txt
 python -m pytest -q
 node --check web/app.js
 node --check web/sw.js
-npm install --no-save @playwright/test@1.51.1 @axe-core/playwright@4.10.2 @cucumber/cucumber@11.3.0
+npm install --ignore-scripts
 npx playwright install chromium
 npx playwright test
 npx cucumber-js --config cucumber.cjs

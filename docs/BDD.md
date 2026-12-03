@@ -1,12 +1,12 @@
 # BDD e garantia de qualidade — Sonora AD
 
-Cucumber executa cenários Gherkin em português de `features/interface.feature` com Chromium via Playwright. `features/resiliencia.feature` permanece catálogo de riscos e critérios, não está ligado integralmente a steps Cucumber. Os testes pytest e Playwright existentes continuam ativos. Selenium não é necessário neste projeto: Playwright já cobre navegador e evidências.
+Cucumber executa cenários Gherkin em português de `features/interface.feature` e `features/voz.feature` com Chromium via Playwright. `features/resiliencia.feature` permanece catálogo de riscos e critérios, não está ligado integralmente a steps Cucumber. Os testes pytest e Playwright existentes continuam ativos. Selenium não é necessário neste projeto: Playwright já cobre navegador e evidências.
 
 ## Executar localmente
 
 ```sh
-pip install -r requirements.txt pytest httpx
-npm install --no-save @playwright/test@1.51.1 @axe-core/playwright@4.10.2 @cucumber/cucumber@11.3.0
+pip install -r requirements-dev.txt
+npm install --ignore-scripts
 npx playwright install chromium
 mkdir -p artifacts
 python -m pytest -q --junitxml=artifacts/pytest.xml
