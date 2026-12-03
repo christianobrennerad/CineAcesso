@@ -111,7 +111,7 @@ if(mode==='visitor'){
    if(scope==='program'){const list=$('visitorProgram');const items=Array.from(list.children).map((el,i)=>'Curta '+(i+1)+'. '+el.textContent.trim());return ['Programação da mostra.',...(items.length?items:['A programação ainda não foi cadastrada.'])]}
    if(scope==='metrics')return ['Monitoramento da sessão.', $('metrics').textContent.trim()];
    const root=$( ['home','admin','visitor'].includes(mode)?mode:'home');
-   const intro=['CineAcesso. O cinema se sente.'];
+   const intro=['Sonora AD. O cinema se sente.'];
    if(mode==='home')intro.push('Este aplicativo permite ouvir audiodescrições pré-gravadas em sincronia com os filmes exibidos no telão.');
    const items=parts(root).filter(t=>!/^Chave do organizador/.test(t));
    if(mode==='visitor'&&!$('visitorProgram').children.length)items.push('A programação ainda não foi cadastrada.');
