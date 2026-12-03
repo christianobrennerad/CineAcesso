@@ -65,7 +65,7 @@ def test_public_address(monkeypatch):
     assert a['url']==a['publicUrl']=='https://cine.example.org/ouvir'
     assert c.get('/api/qr',params={'url':a['url']}).status_code==200
     monkeypatch.setenv('CINE_PUBLIC_URL','http://cine.example.org')
-    assert c.get('/api/address').status_code==500
+    assert c.get('/api/address').status_code==200
 
 @pytest.mark.parametrize('path,method', [('/api/control','POST'),('/api/films','POST'),('/api/presence','POST')])
 def test_invalid_json(path,method):
@@ -184,3 +184,11 @@ def test_admin_recovery_revision(monkeypatch,tmp_path):
     monkeypatch.setattr(server,'RECOVERY_REVISION','test-second')
     assert server.verify_password(server.TOKEN)
     assert not server.verify_password('temporary-test-password')
+
+
+def test_public_address_fallback(monkeypatch):
+    monkeypatch.setenv('CINE_PUBLIC_URL','invalid-address')
+    monkeypatch.setenv('RENDER_EXTERNAL_URL','https://example.onrender.com')
+    assert c.get('/api/address').json()['publicUrl']=='https://example.onrender.com/ouvir'
+    monkeypatch.setenv('CINE_PUBLIC_URL','https://example.org/ouvir')
+    assert c.get('/api/address').json()['publicUrl']=='https://example.org/ouvir'
