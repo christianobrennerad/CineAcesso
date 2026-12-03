@@ -2,6 +2,11 @@ import os,tempfile
 os.environ['CINE_DATA']=tempfile.mkdtemp();os.environ['CINE_TOKEN']='test-token'
 from fastapi.testclient import TestClient
 from server import app,state,snapshot
+import server
+import pytest
+@pytest.fixture(autouse=True)
+def fake_media_probe(monkeypatch):
+    monkeypatch.setattr(server,'duration',lambda path,kind: 240 if path.read_bytes()==b'test-media' else None)
 c=TestClient(app); h={'x-admin-token':'test-token'}
 def test_flow():
     assert c.get('/api/state').status_code==200
@@ -61,3 +66,37 @@ def test_public_address(monkeypatch):
     assert c.get('/api/qr',params={'url':a['url']}).status_code==200
     monkeypatch.setenv('CINE_PUBLIC_URL','http://cine.example.org')
     assert c.get('/api/address').status_code==500
+
+@pytest.mark.parametrize('path,method', [('/api/control','POST'),('/api/films','POST'),('/api/presence','POST')])
+def test_invalid_json(path,method):
+    for content in (b'{',b'null',b'[]'):
+        assert c.request(method,path,headers=h,content=content).status_code==400
+
+def test_reject_invalid_media_and_keep_valid():
+    f=c.post('/api/films',headers=h,json={'title':'Validacao','mode':'external'}).json(); fid=f['id']
+    path=f'/api/films/{fid}/audio'
+    assert c.put(path,headers=h,content=b'').status_code==400
+    assert c.put(path,headers=h,content=b'corrupt').status_code==422
+    assert c.put(path,headers=h,content=b'test-media').status_code==200
+    assert c.put(path,headers=h,content=b'corrupt').status_code==422
+    assert c.get(f'/media/{fid}-audio.mp3').content==b'test-media'
+    c.delete(f'/api/films/{fid}',headers=h)
+
+def test_end_of_audio():
+    f=c.post('/api/films',headers=h,json={'title':'Fim','mode':'external'}).json(); fid=f['id']
+    c.put(f'/api/films/{fid}/audio',headers=h,content=b'test-media')
+    c.post('/api/control',headers=h,json={'film':fid,'position':239,'playing':True})
+    s=snapshot(state['updated']+2)
+    assert s['position']==240 and s['playing'] is False
+    c.post('/api/control',headers=h,json={'film':None,'position':0,'playing':False})
+    c.delete(f'/api/films/{fid}',headers=h)
+
+def test_qr_invalid():
+    assert c.get('/api/qr',params={'url':'https://'}).status_code==400
+    assert c.get('/api/qr',params={'url':'https://a:b@example.org'}).status_code==400
+
+def test_html_cache():
+    assert c.get('/').headers['Cache-Control']=='no-store'
+
+def test_title_null():
+    assert c.post('/api/films',headers=h,json={'title':None}).status_code==400

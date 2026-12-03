@@ -15,6 +15,12 @@ try: films=json.loads((DATA/'films.json').read_text())
 except FileNotFoundError: films=[]
 visitors={}
 state={'film':None,'position':0.0,'playing':False,'updated':time.time(),'revision':0}
+async def body_object(req):
+    try: b=await req.json()
+    except (ValueError, UnicodeError): raise HTTPException(400,'JSON inválido')
+    if not isinstance(b,dict): raise HTTPException(400,'Objeto JSON obrigatório')
+    return b
+
 def auth(req):
     if not secrets.compare_digest(req.headers.get('x-admin-token',''),TOKEN): raise HTTPException(403,'Chave de controle inválida')
 def snapshot(now=None):
@@ -23,21 +29,23 @@ def snapshot(now=None):
         s=state.copy(); s['position']=max(0,s['position']+(now-s['updated'] if s['playing'] else 0)); s['serverTime']=now; s['position']=min(s['position'],next(((f.get('videoDuration') or f.get('audioDuration') or 86400) for f in films if f['id']==s['film']),86400));
         if now-state['updated']>4: s['playing']=False
         if not s['playing'] and state['playing'] and now-state['updated']>4: s['position']=min(s['position'],state['position']+4)
+        limit=next((f.get('videoDuration') or f.get('audioDuration') for f in films if f['id']==s['film']),None)
+        if limit and s['position']>=limit: s['playing']=False
         s['films']=[f.copy() for f in films]; return s
 @app.get('/api/state')
 def get_state(): return Response(json.dumps(snapshot(),ensure_ascii=False),media_type='application/json',headers={'Cache-Control':'no-store'})
 @app.post('/api/control')
 async def control(req:Request):
-    auth(req); b=await req.json()
+    auth(req); b=await body_object(req)
     with LOCK:
         film=b.get('film'); pos=b.get('position'); playing=b.get('playing')
-        if film is not None and not any(f['id']==film and f.get('audio') and (f.get('mode')=='external' or f.get('video')) for f in films): raise HTTPException(400,'Curta incompleto')
+        if film is not None and not any(f['id']==film and f.get('audio') and (DATA/Path(f['audio']).name).is_file() and (f.get('mode')=='external' or (f.get('video') and (DATA/Path(f['video']).name).is_file())) for f in films): raise HTTPException(400,'Curta incompleto')
         if type(pos) not in (int,float) or not 0<=pos<=86400 or type(playing)!=bool: raise HTTPException(400,'Estado inválido')
         state.update(film=film,position=pos,playing=playing and film is not None,updated=time.time(),revision=state['revision']+1)
     return snapshot()
 @app.post('/api/films')
 async def add(req:Request):
-    auth(req); b=await req.json(); title=str(b.get('title','')).strip()[:150]
+    auth(req); b=await body_object(req); raw=b.get('title'); title=raw.strip()[:150] if isinstance(raw,str) else ''
     if not title: raise HTTPException(400,'Informe o título')
     with LOCK:
         f={'id':secrets.token_hex(8),'title':title,'mode':'external' if b.get('mode')=='external' else 'integrated'}; films.append(f); save(); return f
@@ -60,9 +68,13 @@ async def upload(fid:str,kind:str,req:Request):
                 if size>MAX[kind]: raise HTTPException(413,'Arquivo muito grande')
                 out.write(chunk)
         if not size: raise HTTPException(400,'Arquivo vazio')
+        import asyncio
+        length=await asyncio.to_thread(duration,tmp,kind)
+        if length is None: raise HTTPException(422,'Arquivo de mídia inválido ou formato não suportado')
         with LOCK:
             if state['film']==fid: raise HTTPException(409,'Curta em exibição')
-            tmp.replace(DATA/name); f[kind]='/media/'+name; f[kind+'Duration']=duration(DATA/name); save()
+            if f not in films: raise HTTPException(404,'Curta removido durante o envio')
+            tmp.replace(DATA/name); f[kind]='/media/'+name; f[kind+'Duration']=length; save()
     finally: tmp.unlink(missing_ok=True)
     return f
 @app.delete('/api/films/{fid}')
@@ -76,15 +88,20 @@ def remove(fid:str,req:Request):
         for k in ('audio','video'):
             if f.get(k): (DATA/Path(f[k]).name).unlink(missing_ok=True)
     return {'ok':True}
-def duration(path):
+def duration(path,kind):
     if not shutil.which('ffprobe'): return None
     try:
-        return round(float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',str(path)],timeout=10,stderr=subprocess.DEVNULL)),3)
-    except (ValueError,subprocess.SubprocessError,OSError): return None
+        info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(path)],timeout=15,stderr=subprocess.DEVNULL))
+        streams=info.get('streams',[]); formats=info.get('format',{}).get('format_name','').split(',')
+        if kind=='audio' and ('mp3' not in formats or not any(s.get('codec_type')=='audio' and s.get('codec_name')=='mp3' for s in streams)): return None
+        if kind=='video' and ('mp4' not in formats or not any(s.get('codec_type')=='video' and s.get('codec_name')=='h264' for s in streams)): return None
+        value=float(info['format']['duration'])
+        return round(value,3) if 0<value<=86400 else None
+    except (ValueError,KeyError,TypeError,subprocess.SubprocessError,OSError): return None
 
 @app.post('/api/presence')
 async def presence(req:Request):
-    b=await req.json(); ident=b.get('id'); drift=b.get('drift'); ready=b.get('ready') is True
+    b=await body_object(req); ident=b.get('id'); drift=b.get('drift'); ready=b.get('ready') is True
     if not isinstance(ident,str) or not re.fullmatch('[a-f0-9]{32}',ident): raise HTTPException(400,'Identificador inválido')
     if type(drift) not in (int,float) or not -60<=drift<=60: drift=None
     with LOCK:
@@ -104,7 +121,7 @@ def metrics(req:Request):
 
 @app.patch('/api/films/{fid}/order')
 async def reorder(fid:str,req:Request):
-    auth(req); b=await req.json(); direction=b.get('direction')
+    auth(req); b=await body_object(req); direction=b.get('direction')
     if type(direction) is not int or direction not in (-1,1): raise HTTPException(400)
     with LOCK:
         i=next((i for i,f in enumerate(films) if f['id']==fid),None)
@@ -124,7 +141,9 @@ def media(name:str):
     return FileResponse(DATA/name,media_type='video/mp4' if name.endswith('.mp4') else 'audio/mpeg')
 @app.get('/api/qr')
 def qr(url:str):
-    if not url.startswith(('http://','https://')) or len(url)>500: raise HTTPException(400)
+    try: parsed=urlsplit(url)
+    except ValueError: raise HTTPException(400,'URL inválida')
+    if parsed.scheme not in ('http','https') or not parsed.hostname or parsed.username or parsed.password or len(url)>500: raise HTTPException(400)
     buf=io.BytesIO(); qrcode.make(url).save(buf,format='PNG'); return Response(buf.getvalue(),media_type='image/png')
 @app.get('/api/address')
 def address():
@@ -139,6 +158,12 @@ def address():
         if parsed.scheme!='https' or not parsed.hostname or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
             raise HTTPException(500,'CINE_PUBLIC_URL deve ser uma origem HTTPS sem caminho')
     return {'url':public+'/ouvir' if public else local,'localUrl':local,'publicUrl':public+'/ouvir' if public else None}
+@app.middleware('http')
+async def page_cache(req,call_next):
+    response=await call_next(req)
+    if req.url.path=='/' or req.url.path.endswith('.html'): response.headers['Cache-Control']='no-store'
+    return response
+
 app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 if __name__=='__main__':
     import uvicorn
