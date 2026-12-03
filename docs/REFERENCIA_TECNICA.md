@@ -1,0 +1,70 @@
+# Referência técnica histórica
+
+Conteúdo original preservado para consulta e rastreabilidade. Alguns parâmetros e configurações foram substituídos pelas versões posteriores. O [README atual](../README.md) prevalece em caso de divergência.
+
+# Sonora AD — O cinema para todos
+
+Versão 3.6 de acessibilidade e inclusão cultural, com audiodescrição pré-gravada sincronizada em tempo real com exibições audiovisuais, programação digital acessível e acesso via QR Code ou link, utilizando Wi-Fi, 4G e 5G.
+
+## Mostra audiovisual
+
+A versão foi preparada para uma sessão com cinco curtas de 3–4 minutos (15–20 minutos de exibição, sem intervalos). A quantidade de curtas é configurável. No modo independente, basta cadastrar os títulos e as faixas MP3 completas com os silêncios correspondentes; não é necessário carregar o vídeo. O operador inicia, pausa, retoma e ajusta a posição em sincronia manual com a projeção externa. O aplicativo sincroniza os visitantes com o relógio do operador. Não há reconhecimento acústico. O modo integrado, com vídeo opcional, permanece disponível.
+
+## Executar localmente
+
+Requer Python 3.10+ e recomenda-se FFmpeg/FFprobe. Execute iniciar-windows.bat no Windows ou ./iniciar-linux-macos.sh no Linux/macOS. Alternativamente:
+
+```sh
+python -m venv .venv
+# Ative o ambiente virtual conforme o sistema operacional
+pip install -r requirements.txt
+python server.py
+```
+
+Abra http://localhost:8000/admin e copie a chave administrativa exibida no terminal. Conecte os celulares à mesma rede Wi-Fi; verifique o firewall e possíveis bloqueios entre dispositivos. Não exponha diretamente o servidor HTTP à internet.
+
+## Hospedagem pública HTTPS
+
+O Dockerfile permite implantação em uma hospedagem de contêineres. Configure CINE_PUBLIC_URL com a origem HTTPS pública (sem caminho), CINE_TOKEN com uma chave aleatória forte e PORT conforme o serviço. Monte armazenamento persistente em /app/data (ou configure CINE_DATA). Use apenas uma instância/processo, pois a sessão está em memória. Desative a suspensão automática durante a mostra. O painel estará em /admin e o link do visitante em /ouvir. O QR será gerado a partir do endereço público. Não divulgue a chave administrativa. GitHub Pages não executa o servidor Python. A hospedagem pública principal está em https://sonoraad-cinema.onrender.com. O serviço anterior em cineacesso.onrender.com deve ser mantido apenas durante a migração e não deve ser utilizado simultaneamente para a mesma mostra.
+
+Para um ensaio temporário, um túnel HTTPS (por exemplo, cloudflared tunnel --url http://localhost:8000) permite testar dados móveis. O endereço temporário pode mudar; não é indicado como infraestrutura definitiva. Use apenas mídia cuja exposição pública esteja autorizada.
+
+## Durante a sessão
+
+1. Cadastre as cinco audiodescrições e os respectivos títulos, na ordem de exibição. Use MP3 com a duração integral do filme, incluindo silêncios. Não inclua o áudio original se já for reproduzido no ambiente.
+2. Ordene com Subir/Descer. Selecione o primeiro curta antes de o público entrar.
+3. Gere o QR único e compartilhe também o link /ouvir, por WhatsApp ou programa digital acessível. Ofereça auxílio presencial para quem não consegue localizar o QR.
+4. Peça aos visitantes que conectem os fones, ativem o áudio e mantenham a página aberta. Navegadores podem exigir interação adicional.
+5. No modo independente, clique em Iniciar / retomar áudio junto com o início do filme; acompanhe pausas e buscas externas. No modo integrado, a reprodução do vídeo controla a sessão.
+6. Use Próximo curta para selecionar o próximo e Encerrar sessão ao final.
+
+## Ensaio, indicadores e acessibilidade
+
+O modo ensaio permite testar o áudio sem transmitir ao público. A programação se atualiza nos celulares. O painel informa conexões anônimas recentes, prontidão e desvio estimado. A correção automática recebe o estado por WebSocket e usa consultas HTTP a cada 500 ms como contingência e ajusta desvios superiores a 350 ms (meta, não garantia). O visitante pode ajustar o tempo entre -3 e +3 segundos. Se a conexão falhar, o cliente tenta reconectar. O operador deve manter o painel ativo durante toda a sessão.
+
+O aplicativo inclui controles semânticos, contraste ampliado e ampliação de texto. Ainda requer avaliação com pessoas cegas, VoiceOver e TalkBack, e testes em iOS/Android com Wi-Fi e 4G/5G. O navegador decide quanto áudio pré-carregar; o aplicativo não garante funcionamento offline nem a reprodução automática sem autorização. Cinco faixas de 3–4 minutos a 128 kbps consomem aproximadamente 14,4–19,2 MB, além do tráfego de controle.
+
+## Preparação das faixas
+
+Com FFmpeg e FFprobe instalados, copie tools/trechos-exemplo.json e ajuste os tempos e os nomes dos áudios. Execute:
+
+```sh
+python tools/montar_audio.py filme.mp4 trechos.json descricao.mp3
+```
+
+A ferramenta preenche silêncios e rejeita sobreposições. A escolha editorial dos tempos exige audiodescrição adequada ao filme.
+
+## Testes
+
+```sh
+pip install pytest httpx
+python -m pytest -q
+```
+
+A pasta data/ fica fora do Git. Não há arquivos reais dos curtas nem das audiodescrições no repositório. Antes da mostra, teste duração, codecs, volume, Bluetooth, troca de filme, conexão móvel, latência, reconexão, carga de visitantes e acessibilidade. Os indicadores não representam certificação de acessibilidade.
+
+
+## Posicionamento institucional
+
+O Sonora AD nasceu no ambiente universitário e encontra-se em desenvolvimento e validação acadêmica. A disponibilização para eventos acadêmicos depende de solicitação prévia, análise de demanda e viabilidade técnica e operacional. Atualmente não funciona em cinemas comerciais nem possui integração com redes comerciais de exibição ou streaming. O projeto contempla futuras aplicações comerciais e parcerias institucionais, preservando seus princípios de acessibilidade, inclusão e autonomia.
+
