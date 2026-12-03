@@ -1,4 +1,4 @@
-# Auditoria BDD — CineAcesso 2.2
+# Auditoria BDD — Sonora AD 2.2
 Cenários em Gherkin: `features/resiliencia.feature`. Testes de API: `tests/test_server.py`. Os testes de mídia usam uma sonda simulada para isolar a lógica de validação; a verificação real requer FFprobe. Não há equivalência automática entre todos os cenários Gherkin e os testes pytest.
 
 | Risco | Tratamento | Validação |
