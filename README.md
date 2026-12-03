@@ -1,6 +1,6 @@
 # Sonora AD — O cinema para todos
 
-Versão 3.0 de acessibilidade e inclusão cultural, com audiodescrição pré-gravada sincronizada em tempo real com exibições audiovisuais, programação digital acessível e acesso via QR Code ou link, utilizando Wi-Fi, 4G e 5G.
+Versão 3.6 de acessibilidade e inclusão cultural, com audiodescrição pré-gravada sincronizada em tempo real com exibições audiovisuais, programação digital acessível e acesso via QR Code ou link, utilizando Wi-Fi, 4G e 5G.
 
 ## Mostra audiovisual
 
@@ -21,7 +21,7 @@ Abra http://localhost:8000/admin e copie a chave administrativa exibida no termi
 
 ## Hospedagem pública HTTPS
 
-O Dockerfile permite implantação em uma hospedagem de contêineres. Configure CINE_PUBLIC_URL com a origem HTTPS pública (sem caminho), CINE_TOKEN com uma chave aleatória forte e PORT conforme o serviço. Monte armazenamento persistente em /app/data (ou configure CINE_DATA). Use apenas uma instância/processo, pois a sessão está em memória. Desative a suspensão automática durante a mostra. O painel estará em /admin e o link do visitante em /ouvir. O QR será gerado a partir do endereço público. Não divulgue a chave administrativa. GitHub Pages não executa o servidor Python. A hospedagem pública está provisionada; o endereço deve ser confirmado no painel Render.
+O Dockerfile permite implantação em uma hospedagem de contêineres. Configure CINE_PUBLIC_URL com a origem HTTPS pública (sem caminho), CINE_TOKEN com uma chave aleatória forte e PORT conforme o serviço. Monte armazenamento persistente em /app/data (ou configure CINE_DATA). Use apenas uma instância/processo, pois a sessão está em memória. Desative a suspensão automática durante a mostra. O painel estará em /admin e o link do visitante em /ouvir. O QR será gerado a partir do endereço público. Não divulgue a chave administrativa. GitHub Pages não executa o servidor Python. A hospedagem pública principal está em https://sonoraad-cinema.onrender.com. O serviço anterior em cineacesso.onrender.com deve ser mantido apenas durante a migração e não deve ser utilizado simultaneamente para a mesma mostra.
 
 Para um ensaio temporário, um túnel HTTPS (por exemplo, cloudflared tunnel --url http://localhost:8000) permite testar dados móveis. O endereço temporário pode mudar; não é indicado como infraestrutura definitiva. Use apenas mídia cuja exposição pública esteja autorizada.
 
@@ -78,3 +78,11 @@ A síntese de voz, leitura do site e avisos falados são exclusivos do ambiente 
 
 ## Recuperação de acesso 3.5
 A revisão SONORA_PASSWORD_RESET permite recuperar acesso sem apagar arquivos manualmente. Altere seu valor no Render (por exemplo, de 1 para 2), mantendo CINE_TOKEN com a senha desejada, e implante. O hash interno anterior deixa de ser utilizado; o login volta a usar CINE_TOKEN. Depois, uma nova alteração de senha pelo painel cria um hash associado à revisão atual. A migração 3.5 invalida hashes legados sem revisão. Os logs informam apenas a fonte da credencial e a categoria da recusa, nunca a senha configurada.
+
+## Endereços oficiais da nova hospedagem
+
+- Página inicial: https://sonoraad-cinema.onrender.com/
+- Visitantes: https://sonoraad-cinema.onrender.com/ouvir
+- Administração: https://sonoraad-cinema.onrender.com/admin
+
+A migração exige validar login, QR Code, acesso móvel e sincronização com áudios reais antes de suspender a hospedagem anterior. As mídias e sessões não são compartilhadas entre os serviços. Não inclua senhas no repositório.
