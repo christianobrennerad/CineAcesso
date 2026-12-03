@@ -113,3 +113,6 @@ Avatar no canto inferior direito desde a página inicial e na área do visitante
 
 ## Versão 4.0 — Iris acessível
 Referências: WCAG 2.2 (https://www.w3.org/TR/WCAG22/), WAI-ARIA 1.2 (https://www.w3.org/TR/wai-aria/), NAUR (https://www.w3.org/TR/naur/), W3C COGA Voice (https://www.w3.org/TR/coga-voice/), Microsoft Agent Design (https://learn.microsoft.com/en-us/agents/design-guidelines/accessibility-inclusion). A meta é WCAG 2.2 AA, não certificação. Controles de fala, leitura opcional, histórico local, repetição, privacidade, fonte da resposta, transparência sobre limites, alternativa humana e redução de movimento individual. Não é IA generativa nem ferramenta de orientação física. Testes manuais com leitores de tela e usuários são necessários.
+
+## Versão 4.1 — Iris operacional
+Menus de acessibilidade e diagnóstico de áudio com controles reais e comandos explícitos por texto ou ditado revisado. Na página inicial, ações exclusivas da sessão direcionam o visitante à sessão. Testes sonoros não são iniciados durante a exibição. A Iris não altera a projeção, não acessa dispositivos externos e não confirma resultados sem evidência.
