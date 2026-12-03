@@ -58,3 +58,8 @@ python -m pytest -q
 ```
 
 A pasta data/ fica fora do Git. Não há arquivos reais dos curtas nem das audiodescrições no repositório. Antes da mostra, teste duração, codecs, volume, Bluetooth, troca de filme, conexão móvel, latência, reconexão, carga de visitantes e acessibilidade. Os indicadores não representam certificação de acessibilidade.
+
+
+## Posicionamento institucional
+
+O CineAcesso nasceu no ambiente universitário e encontra-se em desenvolvimento e validação acadêmica. A disponibilização para eventos acadêmicos depende de solicitação prévia, análise de demanda e viabilidade técnica e operacional. Atualmente não funciona em cinemas comerciais nem possui integração com redes comerciais de exibição ou streaming. O projeto contempla futuras aplicações comerciais e parcerias institucionais, preservando seus princípios de acessibilidade, inclusão e autonomia.
