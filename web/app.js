@@ -22,10 +22,22 @@ function say(id,t){if($(id).textContent!==t){$(id).textContent=t;document.dispat
 async function api(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(), options.method==='PUT'?120000:8000);let r;try{r=await fetch('/api/'+path,{cache:'no-store',...options,signal:controller.signal})}finally{clearTimeout(timer)};if(!r.ok){if(mode==='admin'&&r.status===403){location.replace('/admin');throw Error('Sessão administrativa expirada.')}let msg;try{msg=(await r.json()).detail}catch{}throw Error(msg||`Erro ${r.status}`)}return r.json()}
 const adminHeaders=()=>({'x-sonora-admin':'1'});
 const json=(method,body)=>({method,headers:{...adminHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+for(const button of document.querySelectorAll('[data-password-target]')){
+ const input=$(button.dataset.passwordTarget), label=button.getAttribute('aria-label').replace(/^Mostrar /,'');
+ const hide=()=>{input.type='password';button.setAttribute('aria-pressed','false');button.textContent='Mostrar senha';button.setAttribute('aria-label','Mostrar '+label)};
+ button.onclick=()=>{if(input.type==='text'){hide();return}input.type='text';button.setAttribute('aria-pressed','true');button.textContent='Ocultar senha';button.setAttribute('aria-label','Ocultar '+label)};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});
+}
 if(mode==='login'){
  $('adminLogin').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await api('admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('adminPassword').value})});$('adminPassword').value='';location.replace('/admin')}catch(err){say('loginStatus',err.message);$('adminPassword').focus()}finally{button.disabled=false}};
 }
 if(mode==='admin'){
+ const passwordPanel=$('passwordSettings'), passwordToggle=$('changePasswordToggle'), passwordForm=$('changePassword');
+ function clearPasswords(){passwordForm.reset();for(const button of passwordForm.querySelectorAll('[data-password-target]'))if(button.getAttribute('aria-pressed')==='true')button.click()}
+ function closePasswords(){clearPasswords();passwordPanel.hidden=true;passwordToggle.setAttribute('aria-expanded','false');passwordToggle.focus()}
+ passwordToggle.onclick=()=>{if(!passwordPanel.hidden){closePasswords();return}passwordPanel.hidden=false;passwordToggle.setAttribute('aria-expanded','true');say('passwordStatus','');$('currentPassword').focus()};
+ $('cancelPassword').onclick=closePasswords;
+ passwordForm.onsubmit=async e=>{e.preventDefault();const button=passwordForm.querySelector('[type=submit]');if($('newPassword').value!==$('confirmPassword').value){say('passwordStatus','A confirmação não corresponde à nova senha.');$('confirmPassword').focus();return}button.disabled=true;try{await api('admin/password',json('POST',{current:$('currentPassword').value,new:$('newPassword').value,confirmation:$('confirmPassword').value}));clearPasswords();say('passwordStatus','Senha alterada. As outras sessões foram encerradas. Guarde sua nova senha com segurança.')}catch(err){say('passwordStatus',err.message)}finally{button.disabled=false}};
  $('adminLogout').onclick=async()=>{if(!confirm('Sair da administração? A transmissão será interrompida se este painel estiver controlando a sessão.'))return;try{await api('admin/logout',{method:'POST',headers:adminHeaders()});location.replace('/admin')}catch(e){say('projectionStatus',e.message)}};
  setInterval(()=>api('admin/session').catch(()=>{}),30000);
  const video=$('video'),preview=$('preview');let selected=null, program=[], rehearsal=false, combined=false, queue=Promise.resolve(), version=0, lastSent=0,pendingHeartbeat=false;
