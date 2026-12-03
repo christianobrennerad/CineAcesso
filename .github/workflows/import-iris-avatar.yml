@@ -1,0 +1,63 @@
+name: Importar retrato aprovado da Iris
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-iris-avatar.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar retrato aprovado e validar
+        env:
+          ASSET_URL: 'https://media.canva.com/v2/image-resize/format:PNG/height:200/quality:100/uri:ifs%3A%2F%2FM%2F36a63633-3791-4762-87b9-f648d60ac2f4/watermark:F/width:200?csig=AAAAAAAAAAAAAAAAAAAAAEgnvB42gYOlydNozbLVRKyveLUCJoM9zdte0PahaiPF&exp=1796300368&osig=AAAAAAAAAAAAAAAAAAAAAMUShWdcLmoVwb7sR127YU6gIHdHBS4PS3Ejf_zkVMG2&signer=media-rpc&token=AAIAAU0AJDM2YTYzNjMzLTM3OTEtNDc2Mi04N2I5LWY2NDhkNjBhYzJmNAAAAAABojvYaIDQfZfD5NdjvC4l0y4N8IJG7rLN1X2fuHbYuoXNnTcw-Q&x-canva-quality=thumbnail'
+        run: |
+          curl --fail --location --silent --show-error --max-time 60 "$ASSET_URL" -o web/iris-avatar-v47.png
+          python - <<'PY'
+          import pathlib,re,struct
+          p=pathlib.Path('web/iris-avatar-v47.png')
+          b=p.read_bytes()
+          assert b[:8]==b'\x89PNG\r\n\x1a\n' and b[12:16]==b'IHDR'
+          width,height=struct.unpack('>II',b[16:24])
+          assert width>=180 and height>=180 and width==height and len(b)>4000
+          h=pathlib.Path('web/index.html')
+          text=h.read_text()
+          new_desc='Avatar de Iris em estilo de animação 3D, do busto para cima. Ela tem pele castanha, cabelos castanhos escuros, volumosos e cacheados, sorriso suave, óculos de sol pretos, brincos de argola dourados, fones de ouvido pretos com detalhes amarelos no pescoço e jaqueta jeans azul sobre uma blusa branca.'
+          text,n=re.subn(r'(<img class="iris-avatar"[^>]*?src=")[^"]+("[^>]*?alt=")[^"]+(")',lambda m:m[1]+'/iris-avatar-v47.png'+m[2]+'Iris, jovem de cabelos cacheados volumosos, óculos de sol, fones de ouvido pretos e amarelos e jaqueta jeans.'+m[3],text,count=1)
+          assert n==1
+          text,n=re.subn(r'(<p id="irisOfficialDescription">)[^<]+(</p>)',lambda m:m[1]+new_desc+m[2],text,count=1)
+          assert n==1
+          text=text.replace('v=4.6.2','v=4.7').replace('Versão 4.6.2','Versão 4.7')
+          text=text.replace('<p id="irisSpeechIndicator" class="iris-speech-indicator" aria-hidden="true">','<div class="iris-avatar-preview" aria-hidden="true"><img src="/iris-avatar-v47.png" alt="" width="160" height="160"><div class="iris-state-wave">'+''.join('<i style="--i:%d"></i>'%i for i in range(21))+'</div></div><p id="irisSpeechIndicator" class="iris-speech-indicator" role="status">')
+          h.write_text(text)
+          j=pathlib.Path('web/app.js')
+          js=j.read_text()
+          start=js.index('(function animateIrisFace(){')
+          end=js.index('\n})();',start)+len('\n})();')
+          js=js[:start]+'''(function irisVisualStates(){
+           if(!['home','visitor'].includes(mode))return;
+           const panel=$('irisPanel'),portrait=$('irisPortrait');let speaking=false,listening=false;
+           function render(){const state=listening?'listening':speaking?'speaking':'idle';panel.dataset.visualState=state;portrait.dataset.visualState=state;const indicator=$('irisSpeechIndicator');const label=listening?'Estou ouvindo você…':speaking?'Iris está falando…':'Pronta para conversar';if(indicator.textContent!==label)indicator.textContent=label;}
+           document.addEventListener('sonora:iris-speaking',e=>{speaking=!!e.detail;render()});
+           document.addEventListener('sonora:microphone',e=>{listening=!!e.detail;render()});
+           render();
+          })();'''+js[end:]
+          j.write_text(js)
+          css=pathlib.Path('web/style.css')
+          with css.open('a') as f:f.write('''\n/* Iris 4.7: approved portrait and lightweight voice-state visualisation. */
+          #irisPortrait .iris-avatar{object-fit:contain;background:transparent}#irisAnimatedFace{display:none!important}.iris-avatar-preview{display:grid;justify-items:center;gap:.6rem;margin:.75rem 0}.iris-avatar-preview img{width:min(160px,70%);height:auto;aspect-ratio:1;object-fit:contain;border:2px solid var(--accent);border-radius:50%;background:var(--panel)}.iris-state-wave{display:flex;align-items:center;justify-content:center;gap:4px;height:30px}.iris-state-wave i{width:4px;height:7px;background:var(--accent);border-radius:4px}.iris-state-wave i:nth-child(3n){height:19px}.iris-state-wave i:nth-child(4n){height:25px}#irisPanel[data-visual-state=idle] .iris-state-wave i{height:5px;opacity:.65}#irisPanel[data-visual-state=speaking] .iris-state-wave i,#irisPanel[data-visual-state=listening] .iris-state-wave i{animation:pulse-wave .7s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-65ms)}#irisSpeechIndicator{text-align:center;font-weight:700}.iris-motion-off .iris-state-wave i,.reduce-motion .iris-state-wave i{animation:none!important}\n''')
+          sw=pathlib.Path('web/sw.js');sw.write_text(sw.read_text().replace('4.6.2','4.7').replace("'/icon.svg'","'/iris-avatar-v47.png','/icon.svg'"))
+          with pathlib.Path('README.md').open('a') as f:f.write('\n## Versão 4.7 — Novo retrato da Iris\nRetrato aprovado com óculos de sol e cabelo cacheado volumoso; descrição acessível atualizada, indicador visual de fala e escuta com movimento reduzível. A animação labial experimental foi substituída por ondas de estado para evitar distorção facial.\n')
+                    PY
+          node --check web/app.js
+          node --check web/sw.js
+      - name: Publicar retrato no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/iris-avatar-v47.png web/index.html web/app.js web/style.css web/sw.js README.md
+          git rm .github/workflows/import-iris-avatar.yml
+          git commit -m "Sonora AD 4.7: aplica novo retrato aprovado da Iris"
+          git push origin HEAD:main
