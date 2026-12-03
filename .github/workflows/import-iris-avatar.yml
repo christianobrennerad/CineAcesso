@@ -50,7 +50,7 @@ jobs:
           #irisPortrait .iris-avatar{object-fit:contain;background:transparent}#irisAnimatedFace{display:none!important}.iris-avatar-preview{display:grid;justify-items:center;gap:.6rem;margin:.75rem 0}.iris-avatar-preview img{width:min(160px,70%);height:auto;aspect-ratio:1;object-fit:contain;border:2px solid var(--accent);border-radius:50%;background:var(--panel)}.iris-state-wave{display:flex;align-items:center;justify-content:center;gap:4px;height:30px}.iris-state-wave i{width:4px;height:7px;background:var(--accent);border-radius:4px}.iris-state-wave i:nth-child(3n){height:19px}.iris-state-wave i:nth-child(4n){height:25px}#irisPanel[data-visual-state=idle] .iris-state-wave i{height:5px;opacity:.65}#irisPanel[data-visual-state=speaking] .iris-state-wave i,#irisPanel[data-visual-state=listening] .iris-state-wave i{animation:pulse-wave .7s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-65ms)}#irisSpeechIndicator{text-align:center;font-weight:700}.iris-motion-off .iris-state-wave i,.reduce-motion .iris-state-wave i{animation:none!important}\n''')
           sw=pathlib.Path('web/sw.js');sw.write_text(sw.read_text().replace('4.6.2','4.7').replace("'/icon.svg'","'/iris-avatar-v47.png','/icon.svg'"))
           with pathlib.Path('README.md').open('a') as f:f.write('\n## Versão 4.7 — Novo retrato da Iris\nRetrato aprovado com óculos de sol e cabelo cacheado volumoso; descrição acessível atualizada, indicador visual de fala e escuta com movimento reduzível. A animação labial experimental foi substituída por ondas de estado para evitar distorção facial.\n')
-                    PY
+          PY
           node --check web/app.js
           node --check web/sw.js
       - name: Publicar retrato no repositório
