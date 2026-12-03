@@ -192,3 +192,12 @@ def test_public_address_fallback(monkeypatch):
     assert c.get('/api/address').json()['publicUrl']=='https://example.onrender.com/ouvir'
     monkeypatch.setenv('CINE_PUBLIC_URL','https://example.org/ouvir')
     assert c.get('/api/address').json()['publicUrl']=='https://example.org/ouvir'
+
+
+def test_event_program_public_and_protected(monkeypatch,tmp_path):
+    monkeypatch.setattr(server,'EVENT_PROGRAM_FILE',tmp_path/'event.json')
+    payload={'title':'Mostra teste','text':'Abertura às 19h.\nExibição de curtas.'}
+    assert c.put('/api/event-program',json=payload).status_code==403
+    assert c.put('/api/event-program',headers=h,json=payload).status_code==200
+    assert c.get('/api/state').json()['eventProgram']==payload
+    assert c.put('/api/event-program',headers=h,json={'title':123}).status_code==400
