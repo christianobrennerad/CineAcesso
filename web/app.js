@@ -97,7 +97,7 @@ if(mode==='visitor'){
  if(mode==='admin'||mode==='login'||location.pathname.startsWith('/admin')){try{window.speechSynthesis?.cancel()}catch{}return;}
  const synth=window.speechSynthesis, supported=!!synth&&typeof window.SpeechSynthesisUtterance==='function';
  const panel=$('readerPanel'), status=$('readerStatus'), pause=$('readerPause'), repeat=$('readerRepeat');
- let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null, controlUtterance=null;
+ let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null, controlUtterance=null, speechTimer=null, speechWatchdog=null, sessionPlaying=false, lastAnnounce='', lastAnnounceAt=0;
  let screenReader=readPref('cine-screen-reader')==='1';
  let speakControls=!screenReader&&readPref('cine-speak-controls')!=='0';
  const voiceButton=$('speakControls');
@@ -124,7 +124,7 @@ if(mode==='visitor'){
  }
  function announce(text,done,force=false){
    if(!supported||screenReader||(!speakControls&&!force)||filmAudible()||running||!text){if(done)done();return}
-   synth.cancel();const u=makeSpeech(text);if(!u){if(done)done();return}controlUtterance=u;
+   if(sessionPlaying){if(done)done();return}const now=performance.now();if(!done&&(controlUtterance|| (lastAnnounce===text&&now-lastAnnounceAt<1500))){return}lastAnnounce=text;lastAnnounceAt=now;if(controlUtterance)synth.cancel();const u=makeSpeech(text);if(!u){if(done)done();return}controlUtterance=u;
    let finished=false;const finish=()=>{if(finished)return;finished=true;if(controlUtterance===u)controlUtterance=null;if(done)done()};
    u.onend=finish;u.onerror=finish;try{synth.speak(u)}catch{finish()}
    if(done)setTimeout(finish,1800);
@@ -136,7 +136,7 @@ if(mode==='visitor'){
  renderSR();
  srButton.onclick=()=>{screenReader=!screenReader;writePref('cine-screen-reader',screenReader?'1':'0');if(screenReader){speakControls=false;stop('Modo leitor de tela ativado.');controlUtterance=null}else{speakControls=readPref('cine-speak-controls')!=='0'}renderSR();$('controlVoiceStatus').textContent=screenReader?'Modo leitor de tela ativado. Voz dos botões desativada.':'Modo leitor de tela desativado.'};
  voiceButton.addEventListener('click',()=>{speakControls=!speakControls;writePref('cine-speak-controls',speakControls?'1':'0');renderVoice();if(!speakControls&&controlUtterance){synth.cancel();controlUtterance=null}if(!supported)$('controlVoiceStatus').textContent='Voz indisponível neste navegador. Utilize um leitor de tela.'});
- const readingActions=new Set(['irisShortcut','irisStartMic','irisStartText','irisStartWelcome','irisStartAccess','irisAccessMenu','irisAudioMenu','irisToolsBack','irisOpen','irisStop','irisHelp','irisHuman','irisDescriptionPlay','irisWelcomePlay','irisVoiceTest','irisSpeak','irisMic','irisSend','readEventProgram','adminLogout','tutorial','sessionInfo','headphoneTest','stopTest','readPage','readProgram','readMetrics','readNav','readerRepeat','readerPause','readerStop']);
+ const readingActions=new Set(['irisRetryVoice','irisShortcut','irisStartMic','irisStartText','irisStartWelcome','irisStartAccess','irisAccessMenu','irisAudioMenu','irisToolsBack','irisOpen','irisStop','irisHelp','irisHuman','irisDescriptionPlay','irisWelcomePlay','irisVoiceTest','irisSpeak','irisMic','irisSend','readEventProgram','adminLogout','tutorial','sessionInfo','headphoneTest','stopTest','readPage','readProgram','readMetrics','readNav','readerRepeat','readerPause','readerStop']);
  document.addEventListener('click',e=>{
    const el=e.target instanceof Element?e.target.closest('button,a[href],summary,input[type=radio],input[type=checkbox]'):null;
    if(!el||el.disabled||el.closest('[hidden]')||!speakControls||!supported)return;
@@ -165,7 +165,7 @@ if(mode==='visitor'){
  function irisSpeaking(on){const p=$('irisPortrait');if(!p)return;const next=String(on);if(p.dataset.speaking!==next){p.dataset.speaking=next;document.dispatchEvent(new CustomEvent('sonora:iris-speaking',{detail:on}));}if($('irisSpeechIndicator'))$('irisSpeechIndicator').textContent=on?'Iris está falando…':'Pronta para conversar';}
  function monitorIris(token){clearInterval(irisMonitor);irisMonitor=setInterval(()=>{if(token!==generation||!running){clearInterval(irisMonitor);irisSpeaking(false);return}irisSpeaking(lastScope.startsWith('iris')&&!paused&&!filmAudible()&&!!synth.speaking&&!synth.paused)},80);}
 
- function stop(message){clearInterval(irisMonitor);irisSpeaking(false);generation++;running=false;paused=false;if(supported)synth.cancel();utterance=null;pause.disabled=true;pause.textContent='Pausar leitura';if(message)status.textContent=message}
+ function stop(message,cancel=true){const wasActive=running||controlUtterance||utterance;generation++;running=false;paused=false;clearTimeout(speechTimer);clearTimeout(speechWatchdog);clearInterval(irisMonitor);irisSpeaking(false);utterance=null;controlUtterance=null;if(supported&&cancel&&wasActive)synth.cancel();pause.disabled=true;pause.textContent='Pausar leitura';if(message){status.textContent=message;if(lastScope.startsWith('iris'))say('irisWelcomeStatus',message)}}
  function visible(el){return !el.closest('[hidden],[aria-hidden="true"]')&&el.getClientRects().length>0}
  function parts(root){return Array.from(root.querySelectorAll('h1,h2,h3,p,li,label,summary,dt,dd,.film strong')).filter(el=>visible(el)&&!el.closest('.reader-panel')&&!el.querySelector('input[type=password]')).map(el=>el.textContent.trim()).filter(Boolean)}
  function content(scope){
@@ -185,26 +185,35 @@ if(mode==='visitor'){
    const guide=mode==='home'?'Para participar, selecione Entrar na sessão.':mode==='visitor'?'Use o botão Ativar audiodescrição para ouvir o filme. Você pode consultar a programação e abrir os controles de áudio e sincronização.':mode==='login'?'Informe a chave administrativa para acessar o painel.':'Use os controles para cadastrar áudios, gerar o QR Code, organizar a programação e iniciar ou pausar a sessão.';
    return [...intro,...items,guide,'No menu Acessibilidade, você pode ajustar a aparência, a leitura e a voz.'];
  }
- function next(token){
-   if(token!==generation||!running)return;
-   if(filmAudible()){stop('Leitura interrompida para não sobrepor o áudio da sessão.');return}
-   if(index>=chunks.length){stop('Leitura concluída.');return}
-   utterance=makeSpeech(chunks[index],lastScope);if(!utterance){voiceNotice();stop('Nenhuma voz feminina em português disponível. Use o texto ou instale uma voz feminina no dispositivo.');return;}
-   const isIris=lastScope.startsWith('iris');
-   utterance.onstart=()=>{if(token===generation&&isIris&&!paused)irisSpeaking(true)};
-   utterance.onboundary=e=>{if(token!==generation||!isIris||paused)return;const p=$('irisPortrait');if(p){const chars=chunks[index].slice(e.charIndex,e.charIndex+5);p.style.setProperty('--mouth-beat',Math.max(.7,Math.min(1.25,chars.length/4)));}};
-   utterance.onpause=()=>{if(token===generation)irisSpeaking(false)};
-   utterance.onresume=()=>{if(token===generation&&isIris)irisSpeaking(true)};
-   utterance.onend=()=>{if(token!==generation)return;irisSpeaking(false);index++;next(token)};
-   utterance.onerror=e=>{if(token===generation)stop('Não foi possível reproduzir a leitura. Verifique as vozes do dispositivo ou use o leitor de tela.')};
-   try{synth.speak(utterance);if(isIris)monitorIris(token)}catch{stop('Não foi possível iniciar a leitura.');}
+ function splitSpeech(text){
+   // Small natural phrases avoid long-utterance limits on browser speech engines.
+   const sentences=String(text).match(/[^.!?;]+[.!?;]*|[.!?;]+/g)||[String(text)];
+   const out=[];let pending='';
+   for(const sentence of sentences){for(const word of sentence.trim().split(/\s+/)){if(!word)continue;if(pending&&(pending.length+word.length+1>140)){out.push(pending);pending=''}pending+=(pending?' ':'')+word}if(pending&&/[.!?;]$/.test(pending)){out.push(pending);pending=''}}
+   if(pending)out.push(pending);return out;
  }
- function start(scope){panel.hidden=false;lastScope=scope;if(screenReader){status.textContent='Modo leitor de tela ativo. Use seu leitor para consultar o texto ou desative esse modo para ouvir a voz da Iris.';return}if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(!femaleVoice()){voiceNotice();stop('Nenhuma voz feminina em português disponível neste dispositivo. Consulte o texto ou seu leitor de tela.');if(scope==='irisWelcome')say('irisWelcomeStatus','A voz feminina não está disponível neste dispositivo. Leia as boas-vindas em texto ou use seu leitor de tela.');return}if(filmAudible()){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}stop();chunks=[scope.startsWith('iris')?'':scope==='program'?'Ouvir programação.':scope==='metrics'?'Ouvir indicadores.':scope==='tutorial'?'Ouvir tutorial.':scope==='session'?'Ouvir situação da sessão.':'Ouvir informações do site.',...content(scope)].filter(Boolean);const seen=new Set();chunks=chunks.filter(t=>{const key=t.trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');if(seen.has(key))return false;seen.add(key);return true});index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';next(generation)}
- if($('irisDescriptionPlay'))$('irisDescriptionPlay').onclick=()=>start('irisDescription');if($('irisWelcomePlay'))$('irisWelcomePlay').onclick=()=>start('irisWelcome');if($('irisSpeak'))$('irisSpeak').onclick=()=>start('iris');if($('irisVoiceTest')){$('irisVoiceTest').onclick=()=>{voiceNotice();start('irisVoiceTest')};}if($('readEventProgram'))$('readEventProgram').onclick=()=>start('eventProgram');$('tutorial').onclick=()=>start('tutorial');$('sessionInfo').onclick=()=>start('session');$('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');if($('readMetrics'))$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
- pause.onclick=()=>{if(!running||!supported)return;if(paused){synth.resume();paused=false;if(lastScope.startsWith('iris'))irisSpeaking(true);pause.textContent='Pausar leitura';status.textContent='Leitura retomada.'}else{synth.pause();paused=true;irisSpeaking(false);pause.textContent='Retomar leitura';status.textContent='Leitura pausada.'}};
+ function next(token){
+   if(token!==generation||!running||paused)return;
+   if(filmAudible()||sessionPlaying){stop('Leitura interrompida para não sobrepor o áudio da sessão.');return}
+   if(index>=chunks.length){stop('Leitura concluída.',false);return}
+   const u=makeSpeech(chunks[index],lastScope);if(!u){voiceNotice();stop('Voz feminina indisponível. Utilize o texto ou seu leitor de tela.');return}
+   utterance=u;const isIris=lastScope.startsWith('iris');let completed=false,started=false;
+   const active=()=>token===generation&&running&&utterance===u&&!completed;
+   function watchdog(ms){clearTimeout(speechWatchdog);speechWatchdog=setTimeout(()=>{if(active()&&!paused)stop('A voz não respondeu. Toque em Ouvir novamente para tentar outra vez.');},ms)}
+   u.onstart=()=>{if(!active())return;started=true;watchdog(Math.max(18000,Math.ceil(u.text.length/(Math.max(.5,u.rate)*4))*1000));if(isIris&&!paused)irisSpeaking(true)};
+   u.onboundary=e=>{if(!active()||!isIris||paused)return;const p=$('irisPortrait');if(p)p.style.setProperty('--mouth-beat',Math.max(.7,Math.min(1.25,(e.charLength||4)/4)))};
+   u.onpause=()=>{if(active()){clearTimeout(speechWatchdog);irisSpeaking(false)}};
+   u.onresume=()=>{if(active()){watchdog(Math.max(18000,Math.ceil(u.text.length/(Math.max(.5,u.rate)*4))*1000));if(isIris)irisSpeaking(true)}};
+   u.onend=()=>{if(!active())return;completed=true;clearTimeout(speechWatchdog);utterance=null;irisSpeaking(false);index++;speechTimer=setTimeout(()=>next(token),100)};
+   u.onerror=e=>{if(!active())return;completed=true;stop('Não foi possível continuar a voz. Toque em Ouvir novamente ou use seu leitor de tela.')};
+   try{if(synth.paused)synth.resume();watchdog(7000);synth.speak(u);if(isIris)monitorIris(token)}catch{stop('Não foi possível iniciar a leitura.')}
+ }
+ function start(scope){panel.hidden=false;lastScope=scope;if(screenReader){status.textContent='Modo leitor de tela ativo. Use seu leitor para consultar o texto ou desative esse modo para ouvir a voz da Iris.';return}if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(!femaleVoice()){voiceNotice();stop('Nenhuma voz feminina em português disponível neste dispositivo. Consulte o texto ou seu leitor de tela.');if(scope==='irisWelcome')say('irisWelcomeStatus','A voz feminina não está disponível neste dispositivo. Leia as boas-vindas em texto ou use seu leitor de tela.');return}if(filmAudible()||sessionPlaying){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}const replacing=running||!!controlUtterance;stop();chunks=[scope.startsWith('iris')?'':scope==='program'?'Ouvir programação.':scope==='metrics'?'Ouvir indicadores.':scope==='tutorial'?'Ouvir tutorial.':scope==='session'?'Ouvir situação da sessão.':'Ouvir informações do site.',...content(scope)].filter(Boolean);const seen=new Set();chunks=chunks.filter(t=>{const key=t.trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');if(seen.has(key))return false;seen.add(key);return true}).flatMap(splitSpeech);index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';const token=generation;if(replacing)speechTimer=setTimeout(()=>next(token),120);else next(token)}
+ if($('irisDescriptionPlay'))$('irisDescriptionPlay').onclick=()=>start('irisDescription');if($('irisWelcomePlay'))$('irisWelcomePlay').onclick=()=>start('irisWelcome');if($('irisSpeak'))$('irisSpeak').onclick=()=>start('iris');if($('irisRetryVoice'))$('irisRetryVoice').onclick=()=>start(lastScope.startsWith('iris')?lastScope:'irisWelcome');if($('irisVoiceTest')){$('irisVoiceTest').onclick=()=>{voiceNotice();start('irisVoiceTest')};}if($('readEventProgram'))$('readEventProgram').onclick=()=>start('eventProgram');$('tutorial').onclick=()=>start('tutorial');$('sessionInfo').onclick=()=>start('session');$('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');if($('readMetrics'))$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
+ pause.onclick=()=>{if(!running||!supported)return;if(paused){paused=false;if(utterance)synth.resume();else next(generation);if(lastScope.startsWith('iris'))irisSpeaking(true);pause.textContent='Pausar leitura';status.textContent='Leitura retomada.'}else{paused=true;clearTimeout(speechWatchdog);clearTimeout(speechTimer);if(utterance)synth.pause();irisSpeaking(false);pause.textContent='Retomar leitura';status.textContent='Leitura pausada.'}};
  $('readerStop').onclick=()=>stop('Leitura interrompida.');repeat.onclick=()=>start(lastScope);
  $('readerRate').onchange=()=>{if(running)start(lastScope)};
- document.addEventListener('sonora:announce',e=>{if(!screenReader&&readPref('sonora-eventVoice')!=='0')announce(e.detail,null,true)});document.addEventListener('focusin',e=>{if(readPref('sonora-focusVoice')!=='1'||screenReader)return;const el=e.target;if(el.matches('button,a[href],summary,input,select')){const text=el.getAttribute('aria-label')||el.labels?.[0]?.textContent||el.textContent;announce(text?.trim(),null,true)}});document.addEventListener('sonora:stopvoice',()=>{if(running||controlUtterance)stop();controlUtterance=null});
+ document.addEventListener('sonora:announce',e=>{if(!screenReader&&readPref('sonora-eventVoice')!=='0')announce(e.detail,null,true)});document.addEventListener('focusin',e=>{if(readPref('sonora-focusVoice')!=='1'||screenReader)return;const el=e.target;if(el.matches('button,a[href],summary,input,select')){const text=el.getAttribute('aria-label')||el.labels?.[0]?.textContent||el.textContent;announce(text?.trim(),null,true)}});document.addEventListener('sonora:stopvoice',()=>{if(running||controlUtterance)stop();controlUtterance=null});document.addEventListener('sonora:session',e=>{const playing=!!e.detail.playing;if(playing&&!sessionPlaying&&(running||controlUtterance))stop('Leitura interrompida durante a exibição.');sessionPlaying=playing;});
  for(const id of ['audio','preview','video','testSample']){const media=$(id);if(media)media.addEventListener('play',()=>{if(running||controlUtterance){stop('Leitura interrompida para não sobrepor o áudio da sessão.');controlUtterance=null}})};
  window.addEventListener('pagehide',()=>{if(running||controlUtterance)stop()});
 })();
@@ -242,7 +251,7 @@ if(mode==='visitor'){
  const rate=$('irisRate');rate.value=['0.8','1','1.15'].includes(readPref('iris-rate'))?readPref('iris-rate'):'1';rate.onchange=()=>writePref('iris-rate',rate.value);let greeted=false;const welcomeAuto=$('irisWelcomeAuto');welcomeAuto.checked=readPref('iris-welcome-auto')!=='0';welcomeAuto.onchange=()=>writePref('iris-welcome-auto',welcomeAuto.checked?'1':'0');const auto=$('irisAutoRead'),motionPref=$('irisMotionOff');auto.checked=readPref('iris-auto-read')==='1';motionPref.checked=readPref('iris-motion-off')==='1';document.documentElement.classList.toggle('iris-motion-off',motionPref.checked);auto.onchange=()=>writePref('iris-auto-read',auto.checked?'1':'0');motionPref.onchange=()=>{writePref('iris-motion-off',motionPref.checked?'1':'0');document.documentElement.classList.toggle('iris-motion-off',motionPref.checked)};
  $('irisStop').onclick=()=>{document.dispatchEvent(new Event('sonora:stopvoice'));recognition?.abort();say('irisActionStatus','Fala e microfone interrompidos.')};
  if(mode==='home'){const refresh=()=>api('state').then(s=>{homeState=s;session={online:true,playing:s.playing}}).catch(()=>{session={online:false}});refresh();setInterval(()=>{if(!panel.hidden)refresh()},5000);}
- document.addEventListener('sonora:session',e=>{session=e.detail;if(session.playing&&!panel.hidden)document.dispatchEvent(new Event('sonora:stopvoice'))});
+ document.addEventListener('sonora:session',e=>{session=e.detail});
  const clean=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const text=id=>{if(mode==='home'){if(id==='eventProgramTitle')return homeState?.eventProgram?.title||'';if(id==='eventProgramText')return homeState?.eventProgram?.text||'O programa completo ainda não foi publicado.';if(id==='connection')return session?.online?'Conectado à mostra':'Conexão não confirmada';if(id==='sessionNotice'){if(!session?.online)return 'Não foi possível confirmar a sessão.';const f=homeState?.films?.find(x=>x.id===homeState.film);return homeState?.ended?'A mostra foi encerrada.':f?(homeState.playing?'Em exibição: ':'Curta selecionado: ')+f.title:'Aguardando o início da mostra.'}if(id==='accessibleTime')return '';}return $(id)?.textContent.trim()||'';};
  function response(q){
