@@ -38,3 +38,18 @@ body{min-height:100vh}header{padding:1rem max(4%,calc((100% - 1200px)/2));gap:.7
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 #speakControls[aria-pressed='true']{border-color:var(--accent)}
+
+/* Acessibilidade: alto contraste padrão, foco e adaptação a preferências do SO */
+:root.contrast[data-theme="dark"]{--bg:#000;--panel:#101010;--text:#fff;--muted:#fff;--accent:#ffea00;--ink:#000;--border:#fff;--focus:#ffea00}
+:root.contrast[data-theme="light"]{--bg:#fff;--panel:#f7f7f7;--text:#000;--muted:#000;--accent:#003b93;--ink:#fff;--border:#000;--focus:#003b93}
+:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+#quickTheme{min-height:48px;margin-left:auto}
+#visitorProgram li::before{content:none}
+#visitorProgram{list-style:decimal;padding-inline-start:2.2rem}
+#visitorProgram li{display:list-item;padding-inline-start:.8rem}
+#visitorProgram li::marker{font-weight:800;color:var(--accent)}
+#readerHeading{margin:.2rem 0}
+html{scroll-padding-bottom:9rem}
+@media(max-width:760px){main{padding-bottom:12rem}footer{padding-bottom:8rem}.settings{flex-basis:100%}#quickTheme{margin-left:0}}
+@media(forced-colors:active){button,a,input,select,summary{forced-color-adjust:auto}button,.primary,.secondary,.player,article{border:2px solid ButtonText}*:focus-visible{outline:3px solid Highlight}.wave,.hero-art{display:none}}
+@media(prefers-contrast:more){:root{--border:var(--text);--muted:var(--text)}}
