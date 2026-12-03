@@ -3,7 +3,7 @@ import os, time, json, secrets, socket, re, threading, io
 from pathlib import Path
 from urllib.parse import urlsplit
 from fastapi import FastAPI, Request, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 import qrcode
 ROOT=Path(__file__).resolve().parent
@@ -21,8 +21,87 @@ async def body_object(req):
     if not isinstance(b,dict): raise HTTPException(400,'Objeto JSON obrigatório')
     return b
 
+ADMIN_COOKIE='sonora_admin'
+ADMIN_TTL=8*60*60
+admin_sessions={}
+login_attempts={}
+def admin_session(req):
+    sid=req.cookies.get(ADMIN_COOKIE,'')
+    with LOCK:
+        expires=admin_sessions.get(sid,0)
+        if expires<=time.monotonic():
+            admin_sessions.pop(sid,None)
+            return False
+        return True
 def auth(req):
-    if not secrets.compare_digest(req.headers.get('x-admin-token',''),TOKEN): raise HTTPException(403,'Chave de controle inválida')
+    # API token for trusted scripts; browser uses an HttpOnly session.
+    supplied=req.headers.get('x-admin-token','')
+    if supplied and secrets.compare_digest(supplied.encode(),TOKEN.encode()): return
+    if not admin_session(req): raise HTTPException(403,'Sessão administrativa inválida ou expirada')
+    if req.method not in ('GET','HEAD'):
+        if req.headers.get('x-sonora-admin')!='1': raise HTTPException(403,'Requisição administrativa inválida')
+        if req.headers.get('sec-fetch-site') not in (None,'same-origin','none'): raise HTTPException(403,'Origem inválida')
+
+def secure_cookie(req):
+    return req.url.scheme=='https' or bool(os.environ.get('RENDER')) or bool(os.environ.get('CINE_PUBLIC_URL'))
+
+@app.post('/api/admin/login')
+async def admin_login(req:Request):
+    if req.headers.get('sec-fetch-site') not in (None,'same-origin','none'): raise HTTPException(403,'Origem inválida')
+    b=await body_object(req); password=b.get('password')
+    if not isinstance(password,str) or len(password)>256: raise HTTPException(400,'Chave inválida')
+    ip=req.client.host if req.client else 'unknown'
+    now=time.monotonic()
+    with LOCK:
+        for k,v in list(login_attempts.items()):
+            if now-v[0]>=300: login_attempts.pop(k,None)
+        start,count=login_attempts.get(ip,(now,0))
+        if count>=5: raise HTTPException(429,'Muitas tentativas. Tente novamente em cinco minutos.')
+        if not secrets.compare_digest(password.encode(),TOKEN.encode()):
+            login_attempts[ip]=(start,count+1)
+            raise HTTPException(403,'Chave administrativa incorreta.')
+        login_attempts.pop(ip,None)
+        for k,v in list(admin_sessions.items()):
+            if v<=now: admin_sessions.pop(k,None)
+        admin_sessions.pop(req.cookies.get(ADMIN_COOKIE,''),None)
+        sid=secrets.token_urlsafe(32);admin_sessions[sid]=now+ADMIN_TTL
+    response=Response('{"ok":true}',media_type='application/json',headers={'Cache-Control':'no-store'})
+    response.set_cookie(ADMIN_COOKIE,sid,max_age=ADMIN_TTL,httponly=True,secure=secure_cookie(req),samesite='strict',path='/')
+    return response
+
+@app.get('/api/admin/session')
+def check_admin(req:Request):
+    if not admin_session(req): raise HTTPException(403,'Sessão administrativa expirada')
+    return Response('{"ok":true}',media_type='application/json',headers={'Cache-Control':'no-store'})
+
+@app.post('/api/admin/logout')
+def admin_logout(req:Request):
+    auth(req)
+    with LOCK: admin_sessions.pop(req.cookies.get(ADMIN_COOKIE,''),None)
+    response=Response('{"ok":true}',media_type='application/json',headers={'Cache-Control':'no-store'})
+    response.delete_cookie(ADMIN_COOKIE,path='/',httponly=True,secure=secure_cookie(req),samesite='strict')
+    return response
+
+def render_page(mode):
+    html=(ROOT/'web'/'index.html').read_text(encoding='utf-8')
+    html=html.replace('<body>',f'<body data-mode="{mode}">',1)
+    if mode=='admin':
+        html=html.replace('<!--ADMIN_PANEL-->',(ROOT/'private'/'admin.html').read_text(encoding='utf-8'))
+    elif mode=='login':
+        html=html.replace('<!--LOGIN_PANEL-->',(ROOT/'private'/'login.html').read_text(encoding='utf-8'))
+    return HTMLResponse(html,headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'})
+
+@app.get('/admin')
+def admin_page(req:Request):
+    return render_page('admin' if admin_session(req) else 'login')
+
+@app.get('/')
+@app.get('/index.html')
+def public_page(req:Request):
+    mode=req.query_params.get('mode','home')
+    if mode=='admin': return RedirectResponse('/admin',status_code=303)
+    return render_page('visitor' if mode=='visitor' else 'home')
+
 def snapshot(now=None):
     now=time.time() if now is None else now
     with LOCK:
@@ -185,5 +264,5 @@ def test_tone():
 app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 if __name__=='__main__':
     import uvicorn
-    print(f'\nSonora AD — chave do organizador: {TOKEN}\nAbra http://localhost:{os.environ.get("PORT","8000")}/?mode=admin\n',flush=True)
+    print(f'\nSonora AD — chave do organizador: {TOKEN}\nAbra http://localhost:{os.environ.get("PORT","8000")}/admin\n',flush=True)
     uvicorn.run(app,host='0.0.0.0',port=int(os.environ.get('PORT','8000')))
