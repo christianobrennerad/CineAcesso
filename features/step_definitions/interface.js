@@ -1,7 +1,7 @@
 const {Given,When,Then}=require('@cucumber/cucumber');
 const {expect}=require('@playwright/test');
 const AxeBuilder=require('@axe-core/playwright').default;
-Given('que o visitante abriu a sessão',async function(){await this.page.goto('/?mode=visitor');await expect(this.page.getByRole('heading',{name:'Prepare sua experiência'})).toBeVisible()});
+Given('que o visitante abriu a sessão',async function(){await this.page.goto('/?mode=visitor');await expect(this.page.getByRole('button',{name:'Testar áudio',exact:true})).toBeVisible()});
 When('abre as configurações de acessibilidade',async function(){await this.page.locator('#headerSettings summary').click();await expect(this.page.locator('#headerSettings')).toHaveAttribute('open','')});
 When('seleciona texto de 200 por cento e paleta creme',async function(){await this.page.locator('#textScale').selectOption('2');await this.page.locator('#palette').selectOption('cream')});
 Then('as preferências permanecem após recarregar',async function(){await this.page.reload();await expect(this.page.locator('html')).toHaveAttribute('data-palette','cream');await expect(this.page.locator('#textScale')).toHaveValue('2')});

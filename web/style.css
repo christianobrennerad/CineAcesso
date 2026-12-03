@@ -172,3 +172,16 @@ body[data-mode="admin"] .site-header,body[data-mode="login"] .site-header{grid-t
 
 /* 4.8 — foco visível, reflow e acessibilidade sem movimento. */
 #irisPanel{overscroll-behavior:contain;max-height:calc(100dvh - 2rem);overflow-y:auto}#irisPanel button,#irisPanel summary,#irisPanel select{min-height:44px}#irisPanel :focus-visible,.site-header :focus-visible{outline:3px solid var(--focus);outline-offset:3px}#irisPanel input,#irisPanel select{min-width:0;max-width:100%}.iris-avatar-preview img{max-width:100%}.feedback-panel select{width:100%}@media(max-width:480px){#irisPanel{max-height:calc(100dvh - 1.5rem);max-width:calc(100vw - 1rem)}.site-header .header-actions{grid-template-columns:1fr}.feedback-bar{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.iris-state-wave i,.hero-wave i,.orbit{animation:none!important}}
+
+.session-test { margin: 1rem 0; }
+.session-test #prepStatus:empty { margin: 0; }
+
+@media (max-width: 760px) {
+  #irisWidget #irisOpen { display: none; }
+  body[data-mode="home"] main,
+  body[data-mode="visitor"] main { padding-bottom: 2rem; }
+  #irisWidget #irisPanel {
+    position: fixed;
+    inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  }
+}

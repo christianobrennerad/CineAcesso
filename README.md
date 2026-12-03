@@ -4,7 +4,7 @@
 
 Plataforma web de acessibilidade audiovisual que permite acompanhar mostras e exibições com audiodescrições pré-gravadas, sincronizadas com a sessão e reproduzidas diretamente no dispositivo do visitante.
 
-![Versão](https://img.shields.io/badge/versão-4.9.3-yellow)
+![Versão](https://img.shields.io/badge/versão-4.9.4-yellow)
 ![Status](https://img.shields.io/badge/status-MVP%20acadêmico-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 [![Testes](https://github.com/christianobrennerad/Sonora-AD/actions/workflows/quality.yml/badge.svg)](https://github.com/christianobrennerad/Sonora-AD/actions/workflows/quality.yml)

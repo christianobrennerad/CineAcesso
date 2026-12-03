@@ -33,7 +33,6 @@ def test_presence_and_metrics():
         assert c.post('/api/presence',json={'id':ident,'ready':True,'drift':drift}).status_code==200
     m=c.get('/api/metrics',headers=h).json()
     assert m=={'connected':2,'ready':2,'meanDrift':.4,'outOfSync':1}
-    assert c.get('/ouvir',follow_redirects=False).status_code==307
 
 def test_order_and_expiry():
     a=c.post('/api/films',headers=h,json={'title':'A'}).json()['id'];b=c.post('/api/films',headers=h,json={'title':'B'}).json()['id']
@@ -97,6 +96,10 @@ def test_qr_invalid():
 
 def test_html_cache():
     assert c.get('/').headers['Cache-Control']=='no-store'
+    listen=c.get('/ouvir',follow_redirects=False)
+    assert listen.status_code==200
+    assert listen.headers['Cache-Control']=='no-store'
+    assert 'data-mode="visitor"' in listen.text
 
 def test_title_null():
     assert c.post('/api/films',headers=h,json={'title':None}).status_code==400

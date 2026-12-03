@@ -5,12 +5,13 @@ const path=require('node:path');
 const {spawn}=require('node:child_process');
 const os=require('node:os');
 let browser,server,dir;
-const base='http://127.0.0.1:8001';
+const port=process.env.SONORA_BDD_PORT||'8001';
+const base='http://127.0.0.1:'+port;
 setDefaultTimeout(20000);
 BeforeAll(async()=>{
  dir=await fs.mkdtemp(path.join(os.tmpdir(),'sonora-bdd-'));
  await fs.mkdir('artifacts/bdd-evidence',{recursive:true});
- server=spawn('python',['server.py'],{env:{...process.env,PORT:'8001',CINE_TOKEN:'ci-test-token',CINE_DATA:dir,IRIS_AI_ENABLED:'0'},stdio:['ignore','ignore','inherit']});
+ server=spawn('python',['server.py'],{env:{...process.env,PORT:port,CINE_TOKEN:'ci-test-token',CINE_DATA:dir,IRIS_AI_ENABLED:'0'},stdio:['ignore','ignore','inherit']});
  let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base+'/api/state')).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,250))}
  if(!ready)throw Error('Servidor BDD indisponível');
  browser=await chromium.launch({headless:true});

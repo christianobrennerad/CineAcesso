@@ -2,6 +2,9 @@ const {test,expect}=require('@playwright/test');
 const AxeBuilder=require('@axe-core/playwright').default;
 test('visitor accessible controls and preferences',async({page})=>{
  await page.goto('/?mode=visitor');
+ await expect(page.getByRole('button',{name:'Ativar audiodescrição',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Prepare sua experiência'})).toBeHidden();
+ await page.getByRole('button',{name:'Sair do modo sessão simplificada'}).click();
  await expect(page.getByRole('heading',{name:'Prepare sua experiência'})).toBeVisible();
  const settings=page.locator('#headerSettings');
  const summary=settings.locator('summary');
@@ -62,4 +65,22 @@ test('password visibility is reversible',async({page})=>{
 test('admin login and panel do not invoke speech synthesis',async({page})=>{
  await page.addInitScript(()=>{window.__spoken=[];Object.defineProperty(window.speechSynthesis,'speak',{value:u=>window.__spoken.push(u.text)});localStorage.setItem('cine-speak-controls','1');localStorage.setItem('sonora-focusVoice','1');localStorage.setItem('sonora-eventVoice','1')});
  await page.goto('/admin');await page.locator('#adminPassword').fill('ci-test-token');await page.getByRole('button',{name:'Mostrar senha administrativa'}).click();await expect(page.locator('.password-toggle svg')).toBeVisible();expect(await page.evaluate(()=>window.__spoken)).toEqual([]);await page.getByRole('button',{name:'Entrar na administração'}).click();await expect(page.locator('#upload')).toBeVisible();await page.getByRole('button',{name:'Alterar senha',exact:true}).click();await expect(page.locator('#currentPassword')).toBeVisible();expect(await page.evaluate(()=>window.__spoken)).toEqual([]);await expect(page.locator('#readPage')).toHaveCount(0);
+});
+
+
+test('visitor can prepare audio and use Iris while waiting on mobile',async({page})=>{
+ await page.setViewportSize({width:400,height:670});
+ await page.goto('/ouvir');
+ await expect(page.locator('#connection')).toHaveText('Conectado à sessão');
+ await expect(page.locator('#sessionTimes')).toBeHidden();
+ await expect(page.locator('#visitorProgramEmpty')).toBeVisible();
+ await page.getByRole('button',{name:'Ativar audiodescrição',exact:true}).click();
+ await expect(page.locator('#audioStatus')).toHaveText('Audiodescrição ativada. Aguardando o próximo curta.');
+ await expect(page.getByRole('button',{name:'Testar áudio',exact:true})).toBeVisible();
+ await expect(page.locator('#irisOpen')).toBeHidden();
+ const iris=page.locator('#irisShortcut');
+ await iris.click();
+ await expect(page.locator('#irisHeading')).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(iris).toBeFocused();
 });

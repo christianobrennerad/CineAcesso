@@ -301,8 +301,7 @@ async def reorder(fid:str,req:Request):
 
 @app.get('/ouvir')
 def listen():
-    from fastapi.responses import RedirectResponse
-    return RedirectResponse('/?mode=visitor')
+    return render_page('visitor')
 
 @app.get('/media/{name}')
 def media(name:str):
