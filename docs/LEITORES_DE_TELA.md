@@ -1,4 +1,4 @@
-# Compatibilidade com tecnologias assistivas — CineAcesso 2.4
+# Compatibilidade com tecnologias assistivas — Sonora AD 2.4
 
 O site não incorpora NVDA, JAWS, VoiceOver, TalkBack ou Narrador. Eles são executados no dispositivo e interpretam HTML semântico e atributos ARIA. Modo leitor de tela desliga apenas a síntese de voz dos controles e cancela a leitura em andamento; os áudios dos filmes permanecem disponíveis. Não há detecção automática de leitor de tela. O usuário pode selecionar modo escuro ou claro sem perder o contraste, e as escolhas anteriores são preservadas.
 
