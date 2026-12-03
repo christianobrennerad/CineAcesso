@@ -240,7 +240,7 @@ def address():
 @app.middleware('http')
 async def page_cache(req,call_next):
     response=await call_next(req)
-    if req.url.path=='/' or req.url.path.endswith('.html'): response.headers['Cache-Control']='no-store'
+    if req.url.path in ('/','/admin') or req.url.path.startswith('/api/admin/') or req.url.path.endswith('.html'): response.headers['Cache-Control']='no-store'
     return response
 
 @app.websocket('/ws/state')
