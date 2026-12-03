@@ -92,3 +92,6 @@ button,a.primary,a.secondary,summary{min-height:44px;overflow-wrap:anywhere}body
 :root.contrast[data-theme][data-palette="white"]{--bg:#000;--panel:#111;--text:#fff;--muted:#fff;--accent:#fff;--ink:#000;--border:#fff;--focus:#ffea00;color-scheme:dark}
 :root.contrast[data-theme][data-palette="black"]{--bg:#fff;--panel:#f7f7f7;--text:#000;--muted:#000;--accent:#000;--ink:#fff;--border:#000;--focus:#003b93;color-scheme:light}
 :root.contrast[data-theme][data-palette="cream"]{--bg:#fff4d8;--panel:#f5e8c8;--text:#171717;--muted:#171717;--accent:#352800;--ink:#fff4d8;--border:#171717;--focus:#003b93;color-scheme:light}
+
+/* Password controls: accessible tap targets and natural reflow. */
+.password-toggle{margin-block:0 .75rem;min-height:44px}#passwordSettings{border:1px solid var(--border);padding:1rem;border-radius:16px;margin-block:1rem}#passwordSettings input,#adminLogin input{width:100%;max-width:36rem}#passwordSettings form,#adminLogin{display:grid;gap:.5rem;max-width:40rem}
