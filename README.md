@@ -86,3 +86,6 @@ A revisão SONORA_PASSWORD_RESET permite recuperar acesso sem apagar arquivos ma
 - Administração: https://sonoraad-cinema.onrender.com/admin
 
 A migração exige validar login, QR Code, acesso móvel e sincronização com áudios reais antes de suspender a hospedagem anterior. As mídias e sessões não são compartilhadas entre os serviços. Não inclua senhas no repositório.
+
+## Versão 3.7 — Programa acessível do evento
+O organizador publica o título e o texto completo do programa no painel administrativo. O visitante usa Ler programa do evento para consultar o texto e a ordem dos curtas, ou Ouvir programa completo para leitura sintetizada. A narração não sobrepõe o áudio do filme. O conteúdo é armazenado em CINE_DATA e pode ser perdido em hospedagens sem armazenamento persistente.
