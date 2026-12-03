@@ -9,6 +9,7 @@ import qrcode
 ROOT=Path(__file__).resolve().parent
 DATA=Path(os.environ.get('CINE_DATA',ROOT/'data')); DATA.mkdir(parents=True,exist_ok=True)
 TOKEN=os.environ.get('CINE_TOKEN') or secrets.token_urlsafe(20)
+RECOVERY_REVISION=os.environ.get('SONORA_PASSWORD_RESET','1')
 LOCK=threading.RLock(); MAX={'video':500*1024**2,'audio':30*1024**2}
 app=FastAPI(title='Sonora AD')
 try: films=json.loads((DATA/'films.json').read_text())
@@ -25,10 +26,17 @@ ADMIN_COOKIE='sonora_admin'
 ADMIN_TTL=8*60*60
 PASSWORD_FILE=DATA/'admin-password.json'
 PASSWORD_ROUNDS=600000
-# The environment key remains an offline recovery credential only if the file is removed by the operator.
+# The deployment owner can reset an outdated internal credential by changing the recovery revision.
+def active_password_record():
+    if not PASSWORD_FILE.exists(): return False
+    try:
+        record=json.loads(PASSWORD_FILE.read_text(encoding='utf-8'))
+        return record.get('recovery_revision')==RECOVERY_REVISION
+    except (OSError,ValueError,TypeError,AttributeError): return False
+
 def verify_password(password):
     if not isinstance(password,str) or len(password)>256: return False
-    if not PASSWORD_FILE.exists(): return secrets.compare_digest(password.encode(),TOKEN.encode())
+    if not active_password_record(): return secrets.compare_digest(password.encode(),TOKEN.encode())
     try:
         record=json.loads(PASSWORD_FILE.read_text(encoding='utf-8'))
         digest=hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(record['salt']),PASSWORD_ROUNDS)
@@ -41,7 +49,7 @@ def store_password(password):
     tmp=PASSWORD_FILE.with_suffix('.tmp')
     fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
     with os.fdopen(fd,'w',encoding='utf-8') as f:
-        json.dump({'salt':salt.hex(),'hash':digest.hex()},f);f.flush();os.fsync(f.fileno())
+        json.dump({'salt':salt.hex(),'hash':digest.hex(),'recovery_revision':RECOVERY_REVISION},f);f.flush();os.fsync(f.fileno())
     os.replace(tmp,PASSWORD_FILE)
 admin_sessions={}
 login_attempts={}
@@ -56,7 +64,7 @@ def admin_session(req):
 def auth(req):
     # API token for trusted scripts; browser uses an HttpOnly session.
     supplied=req.headers.get('x-admin-token','')
-    if supplied and not PASSWORD_FILE.exists() and secrets.compare_digest(supplied.encode(),TOKEN.encode()): return
+    if supplied and not active_password_record() and secrets.compare_digest(supplied.encode(),TOKEN.encode()): return
     if not admin_session(req): raise HTTPException(403,'Sessão administrativa inválida ou expirada')
     if req.method not in ('GET','HEAD'):
         if req.headers.get('x-sonora-admin')!='1': raise HTTPException(403,'Requisição administrativa inválida')
@@ -67,7 +75,9 @@ def secure_cookie(req):
 
 @app.post('/api/admin/login')
 async def admin_login(req:Request):
-    if req.headers.get('sec-fetch-site') not in (None,'same-origin','none'): raise HTTPException(403,'Origem inválida')
+    if req.headers.get('sec-fetch-site') not in (None,'same-origin','none'):
+        print('Login administrativo recusado: origem inválida.',flush=True)
+        raise HTTPException(403,'Origem inválida. Abra /admin diretamente no navegador.')
     b=await body_object(req); password=b.get('password')
     if not isinstance(password,str) or len(password)>256: raise HTTPException(400,'Chave inválida')
     ip=req.client.host if req.client else 'unknown'
@@ -79,6 +89,7 @@ async def admin_login(req:Request):
         if count>=5: raise HTTPException(429,'Muitas tentativas. Tente novamente em cinco minutos.')
         if not verify_password(password):
             login_attempts[ip]=(start,count+1)
+            print('Login administrativo recusado: credencial inválida; fonte='+('interna' if active_password_record() else 'ambiente'),flush=True)
             raise HTTPException(403,'Chave administrativa incorreta.')
         login_attempts.pop(ip,None)
         for k,v in list(admin_sessions.items()):
@@ -322,7 +333,8 @@ def test_tone():
 app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 if __name__=='__main__':
     import uvicorn
-    if not PASSWORD_FILE.exists() and not os.environ.get('CINE_TOKEN'):
+    if not active_password_record() and not os.environ.get('CINE_TOKEN'):
         print(f'\nSonora AD — chave inicial do organizador: {TOKEN}',flush=True)
+    print('Credencial administrativa: '+('interna' if active_password_record() else 'CINE_TOKEN configurado' if os.environ.get('CINE_TOKEN') else 'chave temporária'),flush=True)
     print(f'Abra http://localhost:{os.environ.get("PORT","8000")}/admin',flush=True)
     uvicorn.run(app,host='0.0.0.0',port=int(os.environ.get('PORT','8000')))
