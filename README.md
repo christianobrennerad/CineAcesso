@@ -89,3 +89,6 @@ A migração exige validar login, QR Code, acesso móvel e sincronização com �
 
 ## Versão 3.7 — Programa acessível do evento
 O organizador publica o título e o texto completo do programa no painel administrativo. O visitante usa Ler programa do evento para consultar o texto e a ordem dos curtas, ou Ouvir programa completo para leitura sintetizada. A narração não sobrepõe o áudio do filme. O conteúdo é armazenado em CINE_DATA e pode ser perdido em hospedagens sem armazenamento persistente.
+
+## Versão 3.8 — Iris
+Assistente virtual local de respostas guiadas na área do visitante, com consulta à programação e estado da sessão, orientação de acessibilidade, perguntas digitadas e leitura em voz alta integrada. Reconhecimento de voz opcional quando suportado pelo navegador, mediante consentimento (o provedor do navegador pode processar áudio remotamente). Conversas não são armazenadas no servidor. Não utiliza LLM nem API paga; não responde livremente a qualquer assunto.
