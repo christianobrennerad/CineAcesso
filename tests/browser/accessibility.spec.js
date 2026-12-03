@@ -42,3 +42,13 @@ test('admin login required and logout revokes session',async({page})=>{
  await page.getByRole('button',{name:'Sair da administração'}).click();
  await expect(page.getByRole('heading',{name:'Acesso administrativo'})).toBeVisible();
 });
+
+test('password visibility is reversible',async({page})=>{
+ await page.goto('/admin');
+ const field=page.locator('#adminPassword');
+ await field.fill('example-not-a-real-password');
+ await page.getByRole('button',{name:'Mostrar senha administrativa'}).click();
+ await expect(field).toHaveAttribute('type','text');
+ await page.getByRole('button',{name:'Ocultar senha administrativa'}).click();
+ await expect(field).toHaveAttribute('type','password');
+});
