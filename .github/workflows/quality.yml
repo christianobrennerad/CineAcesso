@@ -1,10 +1,11 @@
 name: Qualidade e acessibilidade
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -13,9 +14,44 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: mkdir -p artifacts
       - run: pip install -r requirements.txt pytest httpx
-      - run: python -m pytest -q
-      - run: node --check web/app.js && node --check web/sw.js
-      - run: npm install --no-save @playwright/test @axe-core/playwright
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - name: API e backend
+        id: api
+        run: python -m pytest -q --junitxml=artifacts/pytest.xml
+      - name: Sintaxe JavaScript
+        id: syntax
+        if: '!cancelled()'
+        run: node --check web/app.js && node --check web/sw.js
+      - name: Instalar ferramentas
+        id: deps
+        if: '!cancelled()'
+        run: npm install --no-save @playwright/test@1.51.1 @axe-core/playwright@4.10.2 @cucumber/cucumber@11.3.0
+      - name: Instalar Chromium
+        id: chromium
+        if: '!cancelled() && steps.deps.outcome == ''success'''
+        run: npx playwright install --with-deps chromium
+      - name: Playwright
+        id: browser
+        if: '!cancelled() && steps.chromium.outcome == ''success'''
+        run: npx playwright test
+      - name: BDD Cucumber
+        id: bdd
+        if: '!cancelled() && steps.chromium.outcome == ''success'''
+        run: npx cucumber-js --config cucumber.cjs
+      - name: Registro de resultados
+        if: always()
+        env:
+          API: ${{ steps.api.outcome }}
+          SYNTAX: ${{ steps.syntax.outcome }}
+          BROWSER: ${{ steps.browser.outcome }}
+          BDD: ${{ steps.bdd.outcome }}
+        run: python tools/quality_report.py
+      - name: Guardar relatórios e evidências
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualidade-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/
+          retention-days: 30
+          if-no-files-found: warn

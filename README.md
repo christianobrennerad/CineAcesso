@@ -155,9 +155,10 @@ pip install pytest httpx
 python -m pytest -q
 node --check web/app.js
 node --check web/sw.js
-npm install --no-save @playwright/test @axe-core/playwright
+npm install --no-save @playwright/test@1.51.1 @axe-core/playwright@4.10.2 @cucumber/cucumber@11.3.0
 npx playwright install chromium
 npx playwright test
+npx cucumber-js --config cucumber.cjs
 ```
 
 O fluxo de qualidade do GitHub executa verificações de backend, sintaxe JavaScript e testes de navegador com acessibilidade automatizada. Consulte o resultado atual em [Actions](https://github.com/christianobrennerad/Sonora-AD/actions).
@@ -169,6 +170,7 @@ A meta de acessibilidade é WCAG 2.2 AA, sem alegação de certificação. Ainda
 - [Histórico de versões](docs/CHANGELOG.md)
 - [Manual técnico original e detalhes de operação](docs/REFERENCIA_TECNICA.md)
 - [Cenários BDD](docs/BDD.md)
+- [Registro de falhas e correções](docs/REGISTRO_DE_CORRECOES.md)
 - [Homologação](docs/HOMOLOGACAO_3.md)
 - [Leitores de tela](docs/LEITORES_DE_TELA.md)
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/)

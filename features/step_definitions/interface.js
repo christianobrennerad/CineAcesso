@@ -1,0 +1,18 @@
+const {Given,When,Then}=require('@cucumber/cucumber');
+const {expect}=require('@playwright/test');
+const AxeBuilder=require('@axe-core/playwright').default;
+Given('que o visitante abriu a sessão',async function(){await this.page.goto('/?mode=visitor');await expect(this.page.getByRole('heading',{name:'Prepare sua experiência'})).toBeVisible()});
+When('abre as configurações de acessibilidade',async function(){await this.page.locator('#headerSettings summary').click();await expect(this.page.locator('#headerSettings')).toHaveAttribute('open','')});
+When('seleciona texto de 200 por cento e paleta creme',async function(){await this.page.locator('#textScale').selectOption('2');await this.page.locator('#palette').selectOption('cream')});
+Then('as preferências permanecem após recarregar',async function(){await this.page.reload();await expect(this.page.locator('html')).toHaveAttribute('data-palette','cream');await expect(this.page.locator('#textScale')).toHaveValue('2')});
+When('usa o atalho para o conteúdo principal',async function(){await this.page.keyboard.press('Tab');await expect(this.page.getByText('Ir para o conteúdo',{exact:true})).toBeFocused();await this.page.keyboard.press('Enter')});
+Then('o foco chega ao conteúdo principal',async function(){await expect(this.page.locator('#main')).toBeFocused()});
+When('abre Iris e pergunta sobre sua aparência',async function(){await this.page.locator('#irisShortcut').click();await this.page.locator('#irisQuestion').fill('Iris, como você é?');await this.page.locator('#irisSend').click()});
+Then('recebe a descrição oficial local',async function(){await expect(this.page.locator('#irisChat .iris-answer').last()).toContainText('cabelos castanho-escuros');await expect(this.page.locator('#irisSource')).toContainText('audiodescrição oficial')});
+When('abre Iris com a IA desabilitada',async function(){await this.page.locator('#irisShortcut').click();await expect(this.page.locator('#irisGenerativeConsent')).toBeDisabled()});
+Then('o modo local permanece disponível',async function(){await this.page.locator('#irisQuestion').fill('Como ativar a audiodescrição?');await this.page.locator('#irisSend').click();await expect(this.page.locator('#irisChat .iris-answer').last()).toContainText('Conecte seus fones')});
+When('a organização encerra a mostra de teste',async function(){const r=await this.page.request.post('/api/control',{headers:{'x-admin-token':'ci-test-token'},data:{film:null,position:0,playing:false,ended:true}});expect(r.ok()).toBeTruthy()});
+Then('o convite de avaliação fica disponível',async function(){try{await expect(this.page.locator('#feedbackInvite')).toBeVisible({timeout:10000})}finally{await this.page.request.post('/api/control',{headers:{'x-admin-token':'ci-test-token'},data:{film:null,position:0,playing:false}})}});
+Then('não há violações detectadas de nível A e AA na página',async function(){const result=await new AxeBuilder({page:this.page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();await this.attach(JSON.stringify(result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),null,2),'application/json');expect(result.violations).toEqual([])});
+Given('que um usuário não autenticado abriu a administração',async function(){await this.page.goto('/admin')});
+Then('o formulário de login é exibido sem o painel administrativo',async function(){await expect(this.page.getByRole('heading',{name:'Acesso administrativo'})).toBeVisible();await expect(this.page.locator('#upload')).toHaveCount(0)});

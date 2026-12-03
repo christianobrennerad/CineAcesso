@@ -3,3 +3,8 @@ data/
 __pycache__/
 .pytest_cache/
 *.pyc
+
+node_modules/
+artifacts/
+playwright-report/
+test-results/
