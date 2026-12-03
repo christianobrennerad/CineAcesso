@@ -355,41 +355,13 @@ if(mode==='visitor'){
 
 })();
 
-(function animateIrisFace(){
+(function irisVisualStates(){
  if(!['home','visitor'].includes(mode))return;
- const portrait=$('irisPortrait'),canvas=$('irisAnimatedFace'),img=portrait?.querySelector('img');
- if(!canvas||!img)return;
- const ctx=canvas.getContext('2d');if(!ctx)return;
- const motion=matchMedia('(prefers-reduced-motion: reduce)');
- let frame=0,speaking=false,start=0,cutout=null;
- function prepare(){if(!img.complete||!img.naturalWidth)return;cutout=img;img.style.visibility='visible';canvas.hidden=true;}
- if(img.complete)prepare();else img.addEventListener('load',prepare,{once:true});
- function reduced(){return motion.matches||document.documentElement.classList.contains('reduce-motion')||document.documentElement.classList.contains('iris-motion-off')}
- function draw(now){
-   if(!speaking||reduced()||!img.complete||!img.naturalWidth){canvas.hidden=true;frame=0;return}
-   canvas.hidden=false;
-   const W=canvas.width,H=canvas.height;
-   ctx.clearRect(0,0,W,H);ctx.drawImage(cutout||img,0,0,W,H);
-   // Coordenadas normalizadas no retrato oficial, centradas nos lábios.
-   const x=.40*W,y=.445*H,width=.20*W,height=.105*H;
-   const t=(now-start)/1000,beat=(Math.sin(t*23)+Math.sin(t*34+1.2)*.38+1.38)/2.76;
-   const opening=2+beat*8, centerX=.50*W, centerY=.485*H;
-   ctx.save();
-   // A abertura é confinada à região da boca, preservando óculos, rosto e cabelo.
-   ctx.beginPath();ctx.ellipse(centerX,centerY,width*.50,height*.52,0,0,Math.PI*2);ctx.clip();
-   ctx.drawImage(img,x/W*img.naturalWidth,y/H*img.naturalHeight,width/W*img.naturalWidth,height/H*img.naturalHeight,x,y-opening*.16,width,height+opening*.62);
-   ctx.beginPath();ctx.ellipse(centerX,centerY+opening*.12,width*.30,Math.max(1.6,opening*.48),0,0,Math.PI*2);
-   ctx.fillStyle='#3b201e';ctx.fill();
-   ctx.beginPath();ctx.ellipse(centerX,centerY-opening*.12,width*.25,Math.max(1,opening*.14),0,0,Math.PI*2);ctx.fillStyle='#fff0df';ctx.fill();
-   ctx.restore();frame=requestAnimationFrame(draw);
- }
- function change(on){speaking=on;if(frame)cancelAnimationFrame(frame);frame=0;canvas.hidden=true;if(on&&!reduced()){start=performance.now();frame=requestAnimationFrame(draw)}}
- canvas.hidden=true;
- document.addEventListener('sonora:iris-speaking',e=>change(e.detail));
- document.addEventListener('visibilitychange',()=>{if(document.hidden)change(false);else if(portrait.dataset.speaking==='true')change(true)});
- motion.addEventListener?.('change',()=>change(portrait.dataset.speaking==='true'));
- $('motion')?.addEventListener('click',()=>change(portrait.dataset.speaking==='true'));
- img.addEventListener('load',()=>{if(speaking)change(true)});
+ const panel=$('irisPanel'),portrait=$('irisPortrait');let speaking=false,listening=false;
+ function render(){const state=listening?'listening':speaking?'speaking':'idle';panel.dataset.visualState=state;portrait.dataset.visualState=state;const indicator=$('irisSpeechIndicator');const label=listening?'Estou ouvindo você…':speaking?'Iris está falando…':'Pronta para conversar';if(indicator.textContent!==label)indicator.textContent=label;}
+ document.addEventListener('sonora:iris-speaking',e=>{speaking=!!e.detail;render()});
+ document.addEventListener('sonora:microphone',e=>{listening=!!e.detail;render()});
+ render();
 })();
 
 (function experience45(){

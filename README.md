@@ -137,3 +137,6 @@ Segmentação de texto em frases curtas, transição assíncrona entre trechos, 
 
 ## Versão 4.6.2 — Perguntas por voz
 A leitura não inclui o rótulo visual Iris. Reconhecimento em português com ativação direta, aviso de privacidade, indicação de permissão, transcrição parcial, envio após encerramento do microfone, resposta falada opcional e diagnóstico de erros. Comandos continuam sujeitos a revisão. O reconhecimento depende do navegador, microfone, rede e permissões; alternativa pelo ditado do teclado. Não armazena gravações no servidor Sonora AD.
+
+## Versão 4.7 — Novo retrato da Iris
+Retrato aprovado com óculos de sol e cabelo cacheado volumoso; descrição acessível atualizada, indicador visual de fala e escuta com movimento reduzível. A animação labial experimental foi substituída por ondas de estado para evitar distorção facial.
