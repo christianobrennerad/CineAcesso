@@ -176,7 +176,23 @@ body[data-mode="admin"] .site-header,body[data-mode="login"] .site-header{grid-t
 .session-test { margin: 1rem 0; }
 .session-test #prepStatus:empty { margin: 0; }
 
+.site-header #irisShortcut span { color: inherit; margin: 0; min-width: 0; }
+.iris-shortcut-avatar { display: none; }
+
 @media (max-width: 760px) {
+  .site-header #irisShortcut {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+  }
+  .iris-shortcut-avatar {
+    display: block;
+    flex: none;
+    object-fit: contain;
+    border-radius: 50%;
+    background: #111;
+  }
   #irisWidget #irisOpen { display: none; }
   body[data-mode="home"] main,
   body[data-mode="visitor"] main { padding-bottom: 2rem; }

@@ -2,6 +2,10 @@
 
 Registro histórico extraído da documentação anterior. As configurações e funcionalidades descritas em versões antigas podem ter sido substituídas. Para instruções atuais, consulte o [README](../README.md).
 
+## Versão 4.9.7
+
+- O botão **Conversar com Iris** voltou a mostrar o avatar em telas móveis, no cabeçalho da página inicial e da sessão.
+
 ## Versão 4.9.6
 
 - O seletor de velocidade mantém as opções legíveis em 320 px com texto a 200%.

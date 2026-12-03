@@ -4,7 +4,7 @@
 
 Plataforma web de acessibilidade audiovisual que permite acompanhar mostras e exibições com audiodescrições pré-gravadas, sincronizadas com a sessão e reproduzidas diretamente no dispositivo do visitante.
 
-![Versão](https://img.shields.io/badge/versão-4.9.6-yellow)
+![Versão](https://img.shields.io/badge/versão-4.9.7-yellow)
 ![Status](https://img.shields.io/badge/status-MVP%20acadêmico-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 [![Testes](https://github.com/christianobrennerad/Sonora-AD/actions/workflows/quality.yml/badge.svg)](https://github.com/christianobrennerad/Sonora-AD/actions/workflows/quality.yml)
@@ -21,6 +21,7 @@ Plataforma web de acessibilidade audiovisual que permite acompanhar mostras e ex
 
 | Versão | Mudanças |
 | --- | --- |
+| **4.9.7** | Avatar da Iris visível no botão do cabeçalho em telas móveis. |
 | **4.9.6** | Ajuste do seletor de velocidade da leitura em telas estreitas com texto a 200%. Relatório de testes, evidências antes e depois e roteiro de tecnologias assistivas reunidos no repositório. |
 | **4.9.5** | A Iris passou a usar um diálogo com foco restrito e retorno ao acionador. Home, sessão, login e painel passaram a ter títulos de aba próprios. |
 | **4.9.4** | O link do QR Code passou a abrir a sessão diretamente. Ativação, teste de áudio e estado de espera ficaram em primeiro plano. |

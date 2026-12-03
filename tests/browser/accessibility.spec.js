@@ -70,7 +70,13 @@ test('admin login and panel do not invoke speech synthesis',async({page})=>{
 
 test('visitor can prepare audio and use Iris while waiting on mobile',async({page})=>{
  await page.setViewportSize({width:400,height:670});
+ await page.goto('/');
+ const avatar=page.locator('#irisShortcut img');
+ await expect(avatar).toBeVisible();
+ await expect.poll(()=>avatar.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
  await page.goto('/ouvir');
+ await expect(avatar).toBeVisible();
+ await expect.poll(()=>avatar.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
  await expect(page.locator('#connection')).toHaveText('Conectado à sessão');
  await expect(page.locator('#sessionTimes')).toBeHidden();
  await expect(page.locator('#visitorProgramEmpty')).toBeVisible();
