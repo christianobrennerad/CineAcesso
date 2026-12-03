@@ -52,3 +52,8 @@ test('password visibility is reversible',async({page})=>{
  await page.getByRole('button',{name:'Ocultar senha administrativa'}).click();
  await expect(field).toHaveAttribute('type','password');
 });
+
+test('admin login and panel do not invoke speech synthesis',async({page})=>{
+ await page.addInitScript(()=>{window.__spoken=[];Object.defineProperty(window.speechSynthesis,'speak',{value:u=>window.__spoken.push(u.text)});localStorage.setItem('cine-speak-controls','1');localStorage.setItem('sonora-focusVoice','1');localStorage.setItem('sonora-eventVoice','1')});
+ await page.goto('/admin');await page.locator('#adminPassword').fill('ci-test-token');await page.getByRole('button',{name:'Mostrar senha administrativa'}).click();await expect(page.locator('.password-toggle svg')).toBeVisible();expect(await page.evaluate(()=>window.__spoken)).toEqual([]);await page.getByRole('button',{name:'Entrar na administração'}).click();await expect(page.locator('#upload')).toBeVisible();await page.getByRole('button',{name:'Alterar senha',exact:true}).click();await expect(page.locator('#currentPassword')).toBeVisible();expect(await page.evaluate(()=>window.__spoken)).toEqual([]);await expect(page.locator('#readPage')).toHaveCount(0);
+});
