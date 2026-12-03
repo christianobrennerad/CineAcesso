@@ -134,3 +134,6 @@ Convite voluntário exibido ao encerrar a mostra, formulário anônimo com nota 
 
 ## Versão 4.6.1 — Estabilidade da fala
 Segmentação de texto em frases curtas, transição assíncrona entre trechos, proteção contra callbacks antigos, limite de espera com recuperação manual, redução de anúncios concorrentes e interrupção apenas na transição para exibição. A voz ainda depende do motor do navegador. 
+
+## Versão 4.6.2 — Perguntas por voz
+A leitura não inclui o rótulo visual Iris. Reconhecimento em português com ativação direta, aviso de privacidade, indicação de permissão, transcrição parcial, envio após encerramento do microfone, resposta falada opcional e diagnóstico de erros. Comandos continuam sujeitos a revisão. O reconhecimento depende do navegador, microfone, rede e permissões; alternativa pelo ditado do teclado. Não armazena gravações no servidor Sonora AD.
