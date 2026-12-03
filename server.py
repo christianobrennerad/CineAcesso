@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parent
 DATA=Path(os.environ.get('CINE_DATA',ROOT/'data')); DATA.mkdir(parents=True,exist_ok=True)
 TOKEN=os.environ.get('CINE_TOKEN') or secrets.token_urlsafe(20)
 LOCK=threading.RLock(); MAX={'video':500*1024**2,'audio':30*1024**2}
-app=FastAPI(title='CineAcesso')
+app=FastAPI(title='Sonora AD')
 try: films=json.loads((DATA/'films.json').read_text())
 except FileNotFoundError: films=[]
 visitors={}
@@ -167,5 +167,5 @@ async def page_cache(req,call_next):
 app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 if __name__=='__main__':
     import uvicorn
-    print(f'\nCineAcesso — chave do organizador: {TOKEN}\nAbra http://localhost:{os.environ.get("PORT","8000")}/?mode=admin\n',flush=True)
+    print(f'\nSonora AD — chave do organizador: {TOKEN}\nAbra http://localhost:{os.environ.get("PORT","8000")}/?mode=admin\n',flush=True)
     uvicorn.run(app,host='0.0.0.0',port=int(os.environ.get('PORT','8000')))
