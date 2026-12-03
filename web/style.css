@@ -53,3 +53,18 @@ html{scroll-padding-bottom:9rem}
 @media(max-width:760px){main{padding-bottom:12rem}footer{padding-bottom:8rem}.settings{flex-basis:100%}#quickTheme{margin-left:0}}
 @media(forced-colors:active){button,a,input,select,summary{forced-color-adjust:auto}button,.primary,.secondary,.player,article{border:2px solid ButtonText}*:focus-visible{outline:3px solid Highlight}.wave,.hero-art{display:none}}
 @media(prefers-contrast:more){:root{--border:var(--text);--muted:var(--text)}}
+
+/* Seção institucional acessível */
+.institutional{margin-top:4rem;padding-block:2rem;border-top:1px solid var(--border);scroll-margin-top:1.5rem}
+.institutional h2{font-size:clamp(2rem,4vw,3.25rem);line-height:1.15;letter-spacing:-.04em}
+.institutional-lead{font-size:1.3rem;font-weight:700;color:var(--text)}
+.institutional>p:not(.eyebrow){max-width:76ch}
+.institutional-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-block:2rem}
+.institutional-grid h3,.institutional>h3{font-size:1.4rem;line-height:1.3}
+.institutional-notice{border-inline-start:4px solid var(--accent);padding-inline-start:1rem}
+.principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1rem 0}
+.principles>div{border:1px solid var(--border);border-radius:16px;padding:1.25rem;background:var(--panel)}
+.principles dt{font-weight:800;color:var(--accent);margin-bottom:.5rem}.principles dd{margin:0}
+.institutional-footer{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem}.institutional-footer p{max-width:85ch;margin:0}
+@media(max-width:760px){.institutional-grid,.principles{grid-template-columns:1fr}.institutional{margin-top:2rem}}
+@media(forced-colors:active){.institutional-notice,.principles>div{border-color:CanvasText}}
