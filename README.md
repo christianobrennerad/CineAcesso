@@ -149,3 +149,6 @@ Modo local permanece padrão e funcional. A camada generativa é opcional e prec
 
 ## Versão 4.9.1 — Gemini
 A camada generativa usa exclusivamente Google Gemini. Configurar no Render `IRIS_AI_ENABLED=1`, `IRIS_GEMINI_API_KEY` (segredo) e `IRIS_AI_MODEL=gemini-2.5-flash-lite`. Criar chave em https://aistudio.google.com/apikey em projeto elegível para modalidade gratuita, sem vincular faturamento. Não há fallback para API paga OpenAI. Cota gratuita depende da conta/modelo e pode mudar. O conteúdo enviado na modalidade gratuita pode ser utilizado pelo Google para melhorar produtos. Não enviar dados pessoais. A chave nunca vai ao cliente. Mantidos limites, consentimento, fallback e prioridade da audiodescrição. Sem chave, somente modo local; não foi realizado teste de API real.
+
+## Versão 4.9.2 — Audiodescrição da própria Iris
+Descrição oficial em primeira pessoa, botão de reprodução destacado e leitura textual expansível. Perguntas sobre aparência usam sempre a descrição oficial local, sem enviar ao Gemini. A leitura utiliza a síntese de voz já existente, respeitando a prioridade da audiodescrição dos filmes; não é um MP3 gravado.
