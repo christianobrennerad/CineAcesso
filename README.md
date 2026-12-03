@@ -1,4 +1,4 @@
-# CineAcesso — O cinema para todos
+# Sonora AD — O cinema para todos
 
 MVP v1.3 de acessibilidade e inclusão cultural, com audiodescrição pré-gravada sincronizada em tempo real com exibições audiovisuais, programação digital acessível e acesso via QR Code ou link, utilizando Wi-Fi, 4G e 5G.
 
@@ -62,4 +62,4 @@ A pasta data/ fica fora do Git. Não há arquivos reais dos curtas nem das audio
 
 ## Posicionamento institucional
 
-O CineAcesso nasceu no ambiente universitário e encontra-se em desenvolvimento e validação acadêmica. A disponibilização para eventos acadêmicos depende de solicitação prévia, análise de demanda e viabilidade técnica e operacional. Atualmente não funciona em cinemas comerciais nem possui integração com redes comerciais de exibição ou streaming. O projeto contempla futuras aplicações comerciais e parcerias institucionais, preservando seus princípios de acessibilidade, inclusão e autonomia.
+O Sonora AD nasceu no ambiente universitário e encontra-se em desenvolvimento e validação acadêmica. A disponibilização para eventos acadêmicos depende de solicitação prévia, análise de demanda e viabilidade técnica e operacional. Atualmente não funciona em cinemas comerciais nem possui integração com redes comerciais de exibição ou streaming. O projeto contempla futuras aplicações comerciais e parcerias institucionais, preservando seus princípios de acessibilidade, inclusão e autonomia.
