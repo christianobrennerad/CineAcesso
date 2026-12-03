@@ -1,8 +1,8 @@
-import subprocess, shutil
+import subprocess, shutil, asyncio, wave, math, struct
 import os, time, json, secrets, socket, re, threading, io
 from pathlib import Path
 from urllib.parse import urlsplit
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 import qrcode
@@ -14,7 +14,7 @@ app=FastAPI(title='Sonora AD')
 try: films=json.loads((DATA/'films.json').read_text())
 except FileNotFoundError: films=[]
 visitors={}
-state={'film':None,'position':0.0,'playing':False,'updated':time.time(),'revision':0}
+state={'film':None,'position':0.0,'playing':False,'updated':time.time(),'revision':0,'ended':False}
 async def body_object(req):
     try: b=await req.json()
     except (ValueError, UnicodeError): raise HTTPException(400,'JSON inválido')
@@ -41,7 +41,7 @@ async def control(req:Request):
         film=b.get('film'); pos=b.get('position'); playing=b.get('playing')
         if film is not None and not any(f['id']==film and f.get('audio') and (DATA/Path(f['audio']).name).is_file() and (f.get('mode')=='external' or (f.get('video') and (DATA/Path(f['video']).name).is_file())) for f in films): raise HTTPException(400,'Curta incompleto')
         if type(pos) not in (int,float) or not 0<=pos<=86400 or type(playing)!=bool: raise HTTPException(400,'Estado inválido')
-        state.update(film=film,position=pos,playing=playing and film is not None,updated=time.time(),revision=state['revision']+1)
+        state.update(film=film,position=pos,playing=playing and film is not None,updated=time.time(),revision=state['revision']+1,ended=film is None and b.get('ended') is True)
     return snapshot()
 @app.post('/api/films')
 async def add(req:Request):
@@ -163,6 +163,24 @@ async def page_cache(req,call_next):
     response=await call_next(req)
     if req.url.path=='/' or req.url.path.endswith('.html'): response.headers['Cache-Control']='no-store'
     return response
+
+@app.websocket('/ws/state')
+async def state_socket(ws:WebSocket):
+    await ws.accept()
+    try:
+        while True:
+            await ws.send_json(snapshot())
+            await asyncio.sleep(0.5)
+    except (WebSocketDisconnect, RuntimeError, OSError):
+        pass
+
+@app.get('/test-tone.wav')
+def test_tone():
+    buf=io.BytesIO()
+    with wave.open(buf,'wb') as w:
+        w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000)
+        w.writeframes(b''.join(struct.pack('<h',int(2500*math.sin(2*math.pi*440*i/16000)*min(1,i/800,(32000-i)/800))) for i in range(32000)))
+    return Response(buf.getvalue(),media_type='audio/wav',headers={'Cache-Control':'public,max-age=86400'})
 
 app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 if __name__=='__main__':
