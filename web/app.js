@@ -24,12 +24,12 @@ const adminHeaders=()=>({'x-sonora-admin':'1'});
 const json=(method,body)=>({method,headers:{...adminHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body)});
 for(const button of document.querySelectorAll('[data-password-target]')){
  const input=$(button.dataset.passwordTarget), label=button.getAttribute('aria-label').replace(/^Mostrar /,'');
- const hide=()=>{input.type='password';button.setAttribute('aria-pressed','false');button.textContent='Mostrar senha';button.setAttribute('aria-label','Mostrar '+label)};
- button.onclick=()=>{if(input.type==='text'){hide();return}input.type='text';button.setAttribute('aria-pressed','true');button.textContent='Ocultar senha';button.setAttribute('aria-label','Ocultar '+label)};
+ const hide=()=>{input.type='password';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Mostrar '+label)};
+ button.onclick=()=>{if(input.type==='text'){hide();return}input.type='text';button.setAttribute('aria-pressed','true');button.setAttribute('aria-label','Ocultar '+label)};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});
 }
 if(mode==='login'){
- $('adminLogin').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;try{await api('admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('adminPassword').value})});$('adminPassword').value='';location.replace('/admin')}catch(err){say('loginStatus',err.message);$('adminPassword').focus()}finally{button.disabled=false}};
+ $('adminLogin').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('[type=submit]');button.disabled=true;try{await api('admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('adminPassword').value})});$('adminPassword').value='';location.replace('/admin')}catch(err){say('loginStatus',err.message);$('adminPassword').focus()}finally{button.disabled=false}};
 }
 if(mode==='admin'){
  const passwordPanel=$('passwordSettings'), passwordToggle=$('changePasswordToggle'), passwordForm=$('changePassword');
@@ -74,7 +74,7 @@ if(mode==='visitor'){
 
 // Leitura voluntária em voz alta, sem ler campos privados ou interromper o filme.
 (function initReader(){
- if(mode==='admin'||mode==='login')return;
+ if(mode==='admin'||mode==='login'||location.pathname.startsWith('/admin')){try{window.speechSynthesis?.cancel()}catch{}return;}
  const synth=window.speechSynthesis, supported=!!synth&&typeof window.SpeechSynthesisUtterance==='function';
  const panel=$('readerPanel'), status=$('readerStatus'), pause=$('readerPause'), repeat=$('readerRepeat');
  let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null, controlUtterance=null;
@@ -165,7 +165,7 @@ if(mode==='visitor'){
  for(const [id,prop] of prefs){const el=$(id);const saved=readPref('sonora-'+id);if(saved&&Array.from(el.options).some(o=>o.value===saved))el.value=saved;const apply=()=>{if(prop)root.style.setProperty(prop,el.value);else root.dataset[id]=el.value;writePref('sonora-'+id,el.value)};el.addEventListener('change',apply);apply()}
  for(const [id,cls,def] of [['simpleMode','simple',false],['focusVoice',null,false],['eventVoice',null,true],['vibration',null,false]]){const el=$(id);if(!el)continue;const base=el.textContent;let on=readPref('sonora-'+id)===null?def:readPref('sonora-'+id)==='1';const render=()=>{el.setAttribute('aria-pressed',String(on));el.textContent=base+': '+(on?'ligado':'desligado');if(cls)root.classList.toggle(cls,on);writePref('sonora-'+id,on?'1':'0')};el.onclick=()=>{on=!on;render()};render()}
  $('resetVisual').onclick=()=>{for(const [id] of prefs){$(id).selectedIndex=0;$(id).dispatchEvent(new Event('change'))}if($('large').getAttribute('aria-pressed')==='true')$('large').click();if($('contrast').getAttribute('aria-pressed')==='false')$('contrast').click();if(root.dataset.theme==='light')$('quickTheme').click()};
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
+ if('serviceWorker' in navigator&&location.protocol==='https:'&&mode!=='admin'&&mode!=='login')navigator.serviceWorker.register('/sw.js').catch(()=>{});
  if(mode!=='visitor')return;
  const test=$('testSample'),audio=$('audio');let lastConnection=null,lastSession='',session={online:false,enabled:false,program:0},wake=null,wantWake=false,programSeen=false;
  const notify=(text)=>{document.dispatchEvent(new CustomEvent('sonora:announce',{detail:text}));if(readPref('sonora-vibration')==='1'&&navigator.vibrate)navigator.vibrate(120)};
