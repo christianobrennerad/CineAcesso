@@ -138,3 +138,25 @@ body[data-mode="home"] main,body[data-mode="visitor"] main{padding-bottom:150px}
 
 /* Iris 4.2: acesso prioritário, foco e controles sem sobreposição. */
 #irisShortcut{min-height:48px;max-width:100%;white-space:normal;text-align:center}body[data-mode="admin"] #irisShortcut,body[data-mode="login"] #irisShortcut{display:none!important}.iris-start{display:flex;flex-wrap:wrap;gap:.5rem}.iris-start button{flex:1 1 130px}#irisPanel{scroll-padding:1rem}#irisShortcut:focus-visible{outline:3px solid var(--focus);outline-offset:3px}#irisWidget:has(#irisPanel:not([hidden])){z-index:100}body:has(:focus-visible):not(:has(#irisWidget :focus-visible)):has(#irisWidget #irisPanel[hidden]) #irisWidget{z-index:1}@media(max-width:480px){#irisShortcut{width:100%}#irisWidget #irisPanel{max-height:60dvh}}
+
+/* 4.4 — cabeçalho consistente: ações principais, configurações agrupadas. */
+.site-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.65rem 1rem;padding-block:.9rem}
+.site-header .header-brand{min-width:0}.site-header .header-actions{display:flex;align-items:center;gap:.5rem;min-width:0;flex-wrap:wrap}
+.site-header .header-actions button,.site-header .settings>summary{min-height:48px;margin:0;padding:.55rem .85rem;font-size:.9rem;font-weight:650;border:1px solid var(--border);border-radius:12px;line-height:1.35;white-space:normal}
+.site-header #irisShortcut{background:var(--accent);color:var(--ink);border-color:var(--accent);width:auto}
+.site-header #readPage{background:transparent;color:var(--text);border-color:var(--border)}
+.site-header .settings{display:contents;margin:0}.site-header .settings>summary{display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--panel);list-style:none;cursor:pointer}
+.site-header .settings>summary::-webkit-details-marker{display:none}.site-header .settings>summary svg{width:20px;height:20px;flex:none}.site-header .settings-chevron{margin:0;color:inherit}.site-header .settings[open] .settings-chevron{transform:rotate(180deg)}
+.site-header .settings-content{grid-column:1/-1;padding:1rem;border:1px solid var(--border);border-radius:16px;background:var(--panel);min-width:0}
+.site-header .settings:not([open]) .settings-content{display:none}
+.site-header .settings-title{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}.site-header .settings-title h2{margin:0;font-size:1.2rem}
+.site-header .settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;align-items:start}
+.site-header .settings-group{display:grid;gap:.5rem;min-width:0;border:1px solid var(--border);border-radius:12px;padding:.75rem;margin:0}
+.site-header .settings-group legend{font-weight:750;padding:0 .3rem}.site-header .settings-group label{margin:.25rem 0 0}.site-header .settings-group button{width:100%;justify-content:flex-start;text-align:left;margin:0;padding:.65rem .75rem;min-height:48px;border-radius:9px}
+.site-header .settings-group button[aria-pressed=true]{border-color:var(--accent)}.site-header .settings-group .hint{font-size:.85rem;margin:.25rem 0}.site-header .settings-footer{margin-top:.75rem}.site-header #quickTheme{margin:0}
+body[data-mode="admin"] .site-header .public-speech-settings,body[data-mode="login"] .site-header .public-speech-settings,body[data-mode="admin"] .site-header .header-actions,body[data-mode="login"] .site-header .header-actions{display:none}
+body[data-mode="admin"] .site-header,body[data-mode="login"] .site-header{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:900px){.site-header{grid-template-columns:minmax(0,1fr) auto}.site-header .header-brand{grid-column:1/-1}.site-header .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.site-header .header-actions{grid-column:1}.site-header .settings>summary{grid-column:2}}
+@media(max-width:600px){.site-header{grid-template-columns:1fr;gap:.6rem}.site-header .header-brand,.site-header .header-actions,.site-header .settings>summary{grid-column:1}.site-header .header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.site-header .header-actions button{width:100%;padding:.55rem .45rem}.site-header .settings>summary{width:100%}.site-header .settings-grid{grid-template-columns:1fr}.site-header .settings-content{padding:.75rem}.site-header .settings-group{padding:.6rem}}
+@media(max-width:360px){.site-header .header-actions{grid-template-columns:1fr}}
+:root.large .site-header,:root[style*="--text-scale: 2"] .site-header{grid-template-columns:1fr}:root.large .site-header .header-brand,:root.large .site-header .header-actions,:root.large .site-header .settings>summary{grid-column:1}
