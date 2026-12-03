@@ -15,6 +15,13 @@ app=FastAPI(title='Sonora AD')
 try: films=json.loads((DATA/'films.json').read_text())
 except FileNotFoundError: films=[]
 visitors={}
+EVENT_PROGRAM_FILE=DATA/'event-program.json'
+def event_program():
+    try:
+        value=json.loads(EVENT_PROGRAM_FILE.read_text(encoding='utf-8'))
+        return {'title':str(value.get('title',''))[:200],'text':str(value.get('text',''))[:20000]}
+    except (OSError,ValueError,AttributeError): return {'title':'','text':''}
+
 state={'film':None,'position':0.0,'playing':False,'updated':time.time(),'revision':0,'ended':False}
 async def body_object(req):
     try: b=await req.json()
@@ -179,9 +186,21 @@ def snapshot(now=None):
         if not s['playing'] and state['playing'] and now-state['updated']>4: s['position']=min(s['position'],state['position']+4)
         limit=next((f.get('videoDuration') or f.get('audioDuration') for f in films if f['id']==s['film']),None)
         if limit and s['position']>=limit: s['playing']=False
-        s['films']=[f.copy() for f in films]; return s
+        s['films']=[f.copy() for f in films]; s['eventProgram']=event_program(); return s
 @app.get('/api/state')
 def get_state(): return Response(json.dumps(snapshot(),ensure_ascii=False),media_type='application/json',headers={'Cache-Control':'no-store'})
+@app.put('/api/event-program')
+async def set_event_program(req:Request):
+    auth(req); b=await body_object(req)
+    title=b.get('title',''); content=b.get('text','')
+    if not isinstance(title,str) or not isinstance(content,str) or len(title)>200 or len(content)>20000:
+        raise HTTPException(400,'Programa inválido ou muito extenso.')
+    with LOCK:
+        tmp=EVENT_PROGRAM_FILE.with_suffix('.tmp')
+        tmp.write_text(json.dumps({'title':title.strip(),'text':content.strip()},ensure_ascii=False),encoding='utf-8')
+        tmp.replace(EVENT_PROGRAM_FILE)
+    return event_program()
+
 @app.post('/api/control')
 async def control(req:Request):
     auth(req); b=await body_object(req)
