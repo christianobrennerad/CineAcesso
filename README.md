@@ -101,3 +101,6 @@ Saudação oficial, descrição visual acessível e avatar fornecido pelo autor,
 
 ## Versão 3.13 — Voz feminina
 A narração sintetizada do site e da Iris usa apenas vozes femininas em português identificadas pelo nome no navegador (preferência por pt-BR e vozes naturais). Se nenhuma for identificada, a narração própria fica indisponível; texto, leitor de tela e audiodescrições MP3 continuam acessíveis. A Iris usa ritmo ligeiramente mais lento e entonação suave. As vozes dos arquivos MP3 e dos leitores de tela externos não são alteradas.
+
+## Versão 3.14 — Iris animada
+O retrato utiliza uma camada de boca animada durante eventos de início, pausa, retomada e encerramento da síntese de voz. O movimento é aproximado, não sincronização fonética exata. A opção de redução de movimento desativa a animação; a audiodescrição mantém prioridade.
