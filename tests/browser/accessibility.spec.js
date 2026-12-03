@@ -1,0 +1,30 @@
+const {test,expect}=require('@playwright/test');
+const AxeBuilder=require('@axe-core/playwright').default;
+test('visitor accessible controls and preferences',async({page})=>{
+ await page.goto('/?mode=visitor');
+ await expect(page.getByRole('heading',{name:'Prepare sua experiência'})).toBeVisible();
+ await page.getByText('Acessibilidade e aparência',{exact:true}).click();
+ await page.locator('#textScale').selectOption('2');
+ await page.locator('#palette').selectOption('cream');
+ await expect(page.locator('html')).toHaveAttribute('data-palette','cream');
+ await page.locator('#simpleMode').click();
+ await expect(page.locator('html')).toHaveClass(/simple/);
+ await page.reload();
+ await expect(page.locator('html')).toHaveAttribute('data-palette','cream');
+ await expect(page.locator('html')).toHaveClass(/simple/);
+});
+test('keyboard and labels',async({page})=>{
+ await page.goto('/?mode=visitor');
+ await page.keyboard.press('Tab');
+ await expect(page.getByText('Ir para o conteúdo',{exact:true})).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(page.locator('#main')).toBeFocused();
+ await expect(page.getByRole('button',{name:'Testar áudio',exact:true})).toBeVisible();
+});
+test('axe accessibility WCAG A and AA',async({page})=>{
+ for(const path of ['/', '/?mode=visitor','/?mode=admin']){
+  await page.goto(path);
+  const results=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+  expect(results.violations,JSON.stringify(results.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})))).toEqual([]);
+ }
+});
