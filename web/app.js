@@ -110,6 +110,7 @@ if(mode==='visitor'){
    if (key !== programKey) {
      programKey = key;
      $('eventFilmEmpty').hidden = $('visitorProgramEmpty').hidden = items.length > 0;
+     $('visitorProgram').hidden = items.length === 0;
      say('visitorProgramEmpty','A programação da mostra ainda não foi publicada.');
      $('eventFilmList').replaceChildren(...items.map(text => {
        const item = document.createElement('li');
@@ -421,9 +422,43 @@ if(mode==='visitor'){
  }}
  if(token!==requestId||panel.hidden)return;lastReply=result;append('Iris',result,'iris-answer');$('irisSpeak').disabled=false;say('irisSource',source);say('irisActionStatus','Resposta disponível.');if((auto.checked||voice)&&readPref('cine-screen-reader')!=='1'&&!session?.playing&&!homeState?.playing&&audio.paused&&$('testSample').paused)$('irisSpeak').click();
  }
- function setOpen(on,origin){const opening=on&&panel.hidden;if(opening)returnFocus=origin||document.activeElement;panel.hidden=!on;open.setAttribute('aria-expanded',String(on));shortcut.setAttribute('aria-expanded',String(on));if(on){$('irisHeading').focus();panel.scrollTop=0;if(opening){say('irisWelcomeStatus','');if(readPref('cine-screen-reader')==='1'){say('irisWelcomeStatus',$('irisWelcome').textContent+' Você pode fazer uma pergunta por voz ou texto.');}else if(welcomeAuto.checked){if(session?.playing||homeState?.playing||!audio.paused||!$('testSample').paused){say('irisWelcomeStatus','Boas-vindas disponíveis em texto. A narração não será iniciada durante a exibição ou outro áudio.');}else if(!greeted){greeted=true;$('irisWelcomePlay').click();}else{say('irisWelcomeStatus','Bem-vindo de volta. Escolha uma ação ou faça uma pergunta.');}}}}else{cancelAI();recognition?.abort();document.dispatchEvent(new Event('sonora:stopvoice'));const target=returnFocus?.getClientRects().length?returnFocus:shortcut;target.focus();returnFocus=null}}
+ function setOpen(on, origin) {
+   if (on === panel.open) return;
+   open.setAttribute('aria-expanded', String(on));
+   shortcut.setAttribute('aria-expanded', String(on));
+   if (!on) {
+     cancelAI();
+     recognition?.abort();
+     document.dispatchEvent(new Event('sonora:stopvoice'));
+     panel.close();
+     panel.hidden = true;
+     const target = returnFocus?.getClientRects().length ? returnFocus : shortcut;
+     target.focus();
+     returnFocus = null;
+     return;
+   }
+
+   returnFocus = origin || document.activeElement;
+   panel.hidden = false;
+   panel.showModal();
+   $('irisHeading').focus();
+   panel.scrollTop = 0;
+   say('irisWelcomeStatus', '');
+   if (readPref('cine-screen-reader') === '1') {
+     say('irisWelcomeStatus', $('irisWelcome').textContent + ' Você pode fazer uma pergunta por voz ou texto.');
+   } else if (welcomeAuto.checked) {
+     if (session?.playing || homeState?.playing || !audio.paused || !$('testSample').paused) {
+       say('irisWelcomeStatus', 'Boas-vindas disponíveis em texto. A narração não será iniciada durante a exibição ou outro áudio.');
+     } else if (!greeted) {
+       greeted = true;
+       $('irisWelcomePlay').click();
+     } else {
+       say('irisWelcomeStatus', 'Bem-vindo de volta. Escolha uma ação ou faça uma pergunta.');
+     }
+   }
+ }
  $('irisHelp').onclick=()=>ask('O que você pode fazer?');$('irisHuman').onclick=()=>{append('Iris','Procure um integrante identificado da equipe da mostra. Não consigo acionar uma pessoa automaticamente. Se precisar de orientação física, peça auxílio presencial.','iris-answer');$('irisSpeak').disabled=false;say('irisActionStatus','Orientação à equipe exibida.');};
- open.onclick=()=>setOpen(panel.hidden,open);shortcut.onclick=()=>setOpen(panel.hidden,shortcut);$('irisStartText').onclick=()=>{input.focus();input.scrollIntoView({block:'nearest'})};$('irisStartWelcome').onclick=()=>$('irisWelcomePlay').click();$('irisStartAccess').onclick=()=>menu('access');$('irisClose').onclick=$('irisCloseTop').onclick=()=>setOpen(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)setOpen(false)});
+ open.onclick=()=>setOpen(panel.hidden,open);shortcut.onclick=()=>setOpen(panel.hidden,shortcut);$('irisStartText').onclick=()=>{input.focus();input.scrollIntoView({block:'nearest'})};$('irisStartWelcome').onclick=()=>$('irisWelcomePlay').click();$('irisStartAccess').onclick=()=>menu('access');$('irisClose').onclick=$('irisCloseTop').onclick=()=>setOpen(false);panel.addEventListener('cancel',e=>{e.preventDefault();setOpen(false)});
  $('irisForm').onsubmit=e=>{e.preventDefault();ask(input.value)};
  for(const b of panel.querySelectorAll('[data-iris]'))b.onclick=()=>ask(b.dataset.iris);
  $('irisClear').onclick=()=>{cancelAI();aiHistory=[];chat.replaceChildren();lastReply='';lastTopic='';say('irisSource','');say('irisActionStatus','Conversa apagada neste dispositivo.');$('irisSpeak').disabled=true;document.dispatchEvent(new Event('sonora:stopvoice'));input.focus()};

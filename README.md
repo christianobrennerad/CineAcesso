@@ -4,7 +4,7 @@
 
 Plataforma web de acessibilidade audiovisual que permite acompanhar mostras e exibições com audiodescrições pré-gravadas, sincronizadas com a sessão e reproduzidas diretamente no dispositivo do visitante.
 
-![Versão](https://img.shields.io/badge/versão-4.9.4-yellow)
+![Versão](https://img.shields.io/badge/versão-4.9.5-yellow)
 ![Status](https://img.shields.io/badge/status-MVP%20acadêmico-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 [![Testes](https://github.com/christianobrennerad/Sonora-AD/actions/workflows/quality.yml/badge.svg)](https://github.com/christianobrennerad/Sonora-AD/actions/workflows/quality.yml)
@@ -172,6 +172,7 @@ A meta de acessibilidade é WCAG 2.2 AA, sem alegação de certificação. Ainda
 - [Cenários BDD](docs/BDD.md)
 - [Registro de falhas e correções](docs/REGISTRO_DE_CORRECOES.md)
 - [Homologação](docs/HOMOLOGACAO_3.md)
+- [Validação WCAG 2.2 AA e reteste da versão 4.9.5](docs/VALIDACAO_WCAG_22_AA.md)
 - [Leitores de tela](docs/LEITORES_DE_TELA.md)
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 - [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria/)

@@ -155,6 +155,14 @@ def admin_logout(req:Request):
 def render_page(mode):
     html=(ROOT/'web'/'index.html').read_text(encoding='utf-8')
     html=html.replace('<body>',f'<body data-mode="{mode}">',1)
+    titles = {
+        'visitor': 'Sessão de audiodescrição',
+        'login': 'Acesso administrativo',
+        'admin': 'Painel da organização',
+    }
+    if mode in titles:
+        html = html.replace('<title>Sonora AD — Cinema para todos</title>',
+                            f'<title>{titles[mode]} | Sonora AD</title>', 1)
     if mode in ('admin','login'):
         # Remove public speech controls, without affecting native assistive technology.
         for control in ('speakControls','screenReaderMode','focusVoice','eventVoice','vibration','readPage','readProgram','readNav','tutorial','sessionInfo'):

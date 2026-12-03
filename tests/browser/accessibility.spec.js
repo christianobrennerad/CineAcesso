@@ -81,6 +81,53 @@ test('visitor can prepare audio and use Iris while waiting on mobile',async({pag
  const iris=page.locator('#irisShortcut');
  await iris.click();
  await expect(page.locator('#irisHeading')).toBeFocused();
+ await expect(page.getByRole('dialog',{name:'Converse com Iris'})).toBeVisible();
+ const cdp=await page.context().newCDPSession(page);
+ const {nodes}=await cdp.send('Accessibility.getFullAXTree');
+ expect(nodes.some(node=>!node.ignored&&node.role?.value==='dialog'&&node.name?.value==='Converse com Iris')).toBe(true);
+ expect(nodes.some(node=>!node.ignored&&node.name?.value==='Desativar audiodescrição')).toBe(false);
+ await page.locator('#activate').evaluate(el=>el.focus());
+ await expect(page.locator('#irisHeading')).toBeFocused();
+ await page.locator('#irisClose').focus();
+ await page.keyboard.press('Tab');
+ expect(await page.evaluate(()=>{
+  const active=document.activeElement;
+  return active===document.body||document.querySelector('#irisPanel').contains(active);
+ })).toBe(true);
  await page.keyboard.press('Escape');
  await expect(iris).toBeFocused();
+});
+
+
+test('Iris and speech controls reflow with text at 200 percent',async({page})=>{
+ await page.setViewportSize({width:320,height:700});
+ await page.goto('/ouvir');
+ await page.locator('#headerSettings summary').click();
+ await page.locator('#textScale').selectOption('2');
+ await page.locator('#closeHeaderSettings').click();
+ await page.locator('#irisShortcut').click();
+ await expect(page.locator('#readerPanel')).toBeVisible();
+ const expectNoOverflow=async()=>expect(await page.evaluate(()=>({
+  page:document.documentElement.scrollWidth,
+  viewport:document.documentElement.clientWidth,
+ }))).toEqual({page:320,viewport:320});
+ await expectNoOverflow();
+ const panel=page.getByRole('dialog',{name:'Converse com Iris'});
+ expect(await panel.evaluate(el=>el.scrollWidth)).toBe(await panel.evaluate(el=>el.clientWidth));
+ await page.locator('#irisCloseTop').click();
+ await expectNoOverflow();
+});
+
+test('titles identify the home, session, login and admin pages',async({page})=>{
+ await page.goto('/');
+ await expect(page).toHaveTitle('Sonora AD — Cinema para todos');
+ for(const path of ['/ouvir','/?mode=visitor']){
+  await page.goto(path);
+  await expect(page).toHaveTitle('Sessão de audiodescrição | Sonora AD');
+ }
+ await page.goto('/admin');
+ await expect(page).toHaveTitle('Acesso administrativo | Sonora AD');
+ await page.locator('#adminPassword').fill('ci-test-token');
+ await page.getByRole('button',{name:'Entrar na administração'}).click();
+ await expect(page).toHaveTitle('Painel da organização | Sonora AD');
 });
