@@ -92,3 +92,6 @@ O organizador publica o título e o texto completo do programa no painel adminis
 
 ## Versão 3.8 — Iris
 Assistente virtual local de respostas guiadas na área do visitante, com consulta à programação e estado da sessão, orientação de acessibilidade, perguntas digitadas e leitura em voz alta integrada. Reconhecimento de voz opcional quando suportado pelo navegador, mediante consentimento (o provedor do navegador pode processar áudio remotamente). Conversas não são armazenadas no servidor. Não utiliza LLM nem API paga; não responde livremente a qualquer assunto.
+
+## Versão 3.9 — Voz da Iris
+Preferência feminina, masculina ou padrão do dispositivo, salva localmente, com teste de voz. A síntese do navegador não informa gênero de forma padronizada: a seleção usa nomes conhecidos de vozes em português e avisa quando não identifica a preferência. A audiodescrição tem prioridade.
