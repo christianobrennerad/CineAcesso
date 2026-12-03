@@ -358,26 +358,47 @@ def test_tone():
         w.writeframes(b''.join(struct.pack('<h',int(2500*math.sin(2*math.pi*440*i/16000)*min(1,i/800,(32000-i)/800))) for i in range(32000)))
     return Response(buf.getvalue(),media_type='audio/wav',headers={'Cache-Control':'public,max-age=86400'})
 
-# Anonymous aggregate feedback; no free text, credentials or visitor identifiers.
+# Anonymous aggregate feedback, backward compatible with version 4.5.
 FEEDBACK_FILE=DATA/'feedback.json'
 FEEDBACK_CATEGORIES=('none','navigation','voice','sync','connection','audio','other')
+FEEDBACK_CRITERIA=('navigation','accessibility','audio','sync','connection','iris')
+FEEDBACK_AUTONOMY=('alone','some','no','na')
+FEEDBACK_RETURN=('yes','maybe','no','na')
+def feedback_counts(keys):
+    return {str(k):0 for k in keys}
 def feedback_data():
+    d={'ratings':feedback_counts(range(1,6)),'categories':feedback_counts(FEEDBACK_CATEGORIES),'criteria':{k:feedback_counts(range(1,6)) for k in FEEDBACK_CRITERIA},'autonomy':feedback_counts(FEEDBACK_AUTONOMY),'returnIntent':feedback_counts(FEEDBACK_RETURN)}
     try:
-        d=json.loads(FEEDBACK_FILE.read_text(encoding='utf-8'))
-        return {'ratings':{str(i):int(d.get('ratings',{}).get(str(i),0)) for i in range(1,6)},'categories':{k:int(d.get('categories',{}).get(k,0)) for k in FEEDBACK_CATEGORIES}}
+        old=json.loads(FEEDBACK_FILE.read_text(encoding='utf-8'))
+        def load_counts(target, source):
+            for key in target:
+                value=source.get(key,0)
+                if type(value) is int and value>=0: target[key]=value
+        for key in ('ratings','categories','autonomy','returnIntent'):
+            load_counts(d[key],old.get(key,{}))
+        for key in FEEDBACK_CRITERIA:
+            load_counts(d['criteria'][key],old.get('criteria',{}).get(key,{}))
     except (OSError,ValueError,TypeError,AttributeError):
-        return {'ratings':{str(i):0 for i in range(1,6)},'categories':{k:0 for k in FEEDBACK_CATEGORIES}}
+        pass
+    return d
+def feedback_stats(counts):
+    n=sum(counts.values())
+    return {'count':n,'average':round(sum(int(k)*v for k,v in counts.items())/n,2) if n else None}
 def feedback_summary():
     d=feedback_data()
-    n=sum(d['ratings'].values())
-    return dict(d,total=n,average=round(sum(int(k)*v for k,v in d['ratings'].items())/n,2) if n else None)
+    stats=feedback_stats(d['ratings'])
+    n=stats['count']
+    return dict(d,total=n,average=stats['average'],positivePercent=round(100*(d['ratings']['4']+d['ratings']['5'])/n,1) if n else None,criterionStats={k:feedback_stats(v) for k,v in d['criteria'].items()})
 feedback_recent={}
 @app.post('/api/feedback')
 async def submit_feedback(req:Request):
     b=await body_object(req)
     rating=b.get('rating'); category=b.get('category','none')
+    criteria=b.get('criteria',{}); autonomy=b.get('autonomy','na'); intent=b.get('returnIntent','na')
     if type(rating) is not int or not 1<=rating<=5 or category not in FEEDBACK_CATEGORIES:
         raise HTTPException(400,'Avaliação inválida')
+    if not isinstance(criteria,dict) or any(k not in FEEDBACK_CRITERIA or type(v) is not int or not 1<=v<=5 for k,v in criteria.items()) or autonomy not in FEEDBACK_AUTONOMY or intent not in FEEDBACK_RETURN:
+        raise HTTPException(400,'Respostas inválidas')
     if req.headers.get('sec-fetch-site') not in (None,'same-origin','none'):
         raise HTTPException(403,'Origem inválida')
     ip=req.client.host if req.client else 'unknown'
@@ -389,6 +410,8 @@ async def submit_feedback(req:Request):
             raise HTTPException(429,'Aguarde alguns segundos antes de enviar outra avaliação.')
         d=feedback_data()
         d['ratings'][str(rating)]+=1;d['categories'][category]+=1
+        for k,v in criteria.items(): d['criteria'][k][str(v)]+=1
+        d['autonomy'][autonomy]+=1;d['returnIntent'][intent]+=1
         tmp=FEEDBACK_FILE.with_suffix('.tmp')
         tmp.write_text(json.dumps(d),encoding='utf-8');tmp.replace(FEEDBACK_FILE)
         feedback_recent[ip]=now
@@ -401,7 +424,7 @@ def admin_feedback(req:Request):
 def admin_report(req:Request):
     auth(req)
     with LOCK:
-        return {'version':1,'exportedAt':time.time(),'eventProgram':event_program(),'films':[f.copy() for f in films],'metrics':metrics(req),'feedback':feedback_summary(),'includesMedia':False}
+        return {'version':2,'exportedAt':time.time(),'eventProgram':event_program(),'films':[f.copy() for f in films],'metrics':metrics(req),'feedback':feedback_summary(),'includesMedia':False}
 app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 if __name__=='__main__':
     import uvicorn
