@@ -1,1 +1,1 @@
-module.exports={default:{paths:['features/interface.feature'],require:['features/support/world.js','features/step_definitions/interface.js'],format:['progress','html:artifacts/bdd.html','json:artifacts/bdd.json','junit:artifacts/bdd.xml'],parallel:0}};
+module.exports={default:{paths:['features/interface.feature','features/voz.feature'],require:['features/support/world.js','features/step_definitions/interface.js','features/step_definitions/voz.js'],format:['progress','html:artifacts/bdd.html','json:artifacts/bdd.json','junit:artifacts/bdd.xml'],parallel:0}};

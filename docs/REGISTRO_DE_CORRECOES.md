@@ -22,3 +22,10 @@ A execução 157 não tinha captura automática configurada. Não há screenshot
 - Obtido: Playwright 1.51.1 não suporta Ubuntu 26.04; 23 testes pytest passaram; Playwright e Cucumber não executados.
 - Correção: fixar runner Ubuntu 24.04, compatível com a versão do Playwright, e incluir instalação de dependências e Chromium no resumo de resultados.
 - Status: correção publicada; aguardando reteste integral.
+
+## QA-003 — Voz da Iris indisponível (relato do usuário)
+- Evidência: relato de ausência de som; sem screenshot ou gravação fornecida.
+- Causa identificada na revisão: filtro exigia nome feminino conhecido e retornava sem solicitar síntese quando a lista estava vazia ou a voz tinha nome genérico. Outras causas de som no dispositivo não foram descartadas.
+- Correção 4.9.3: preferência feminina com fallback português/padrão, nova tentativa antes do início em falha de voz, mensagens locais de bloqueio, início sem atraso artificial e atualização do estado na página inicial.
+- Reteste: features/voz.feature (simulação), features/HOMOLOGACAO_VOZ.md (audição manual pendente).
+- Status: aguardando execução automatizada e audição real.
