@@ -121,3 +121,20 @@ def test_pwa_assets():
     for path in ['/manifest.webmanifest','/sw.js','/icon.svg']:
         assert c.get(path).status_code==200
     assert c.get('/manifest.webmanifest').json()['name']=='Sonora AD'
+
+def test_admin_access():
+    assert 'Organizar mostra' not in c.get('/').text
+    assert 'id="upload"' not in c.get('/').text
+    assert 'id="upload"' not in c.get('/?mode=visitor').text
+    assert c.get('/?mode=admin',follow_redirects=False).headers['location']=='/admin'
+    assert 'id="adminLogin"' in c.get('/admin').text
+    assert 'id="upload"' not in c.get('/admin').text
+    assert c.post('/api/admin/login',json={'password':'wrong'}).status_code==403
+    response=c.post('/api/admin/login',json={'password':'test-token'})
+    assert response.status_code==200 and 'httponly' in response.headers['set-cookie'].lower()
+    assert 'id="upload"' in c.get('/admin').text
+    assert c.get('/api/metrics').status_code==200
+    assert c.post('/api/control',json={'film':None,'position':0,'playing':False}).status_code==403
+    assert c.post('/api/admin/logout',headers={'x-sonora-admin':'1'}).status_code==200
+    assert c.get('/api/admin/session').status_code==403
+    assert 'id="upload"' not in c.get('/admin').text
