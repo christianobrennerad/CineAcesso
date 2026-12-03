@@ -69,3 +69,6 @@ Tutorial falado, teste de fones por tom suave, preparação em cinco etapas, avi
 
 ## Acesso administrativo 3.1
 Acesse /admin com CINE_TOKEN. O painel só é servido após autenticação. Sessão HttpOnly, SameSite=Strict, Secure em HTTPS e expiração fixa de 8 horas. Cinco tentativas incorretas por IP em cinco minutos. O token por cabeçalho continua disponível para scripts autorizados. Visitantes não precisam de senha. Sessões administrativas são invalidadas em reinício. Use uma chave fixa forte na hospedagem e nunca divulgue a chave. Não saia do painel durante a exibição.
+
+## Senha administrativa 3.2
+A tela de login permite mostrar e ocultar a senha digitada. No painel, Alterar senha exige a senha atual e confirmação da nova (mínimo de 12 caracteres). O servidor salva apenas hash PBKDF2-HMAC-SHA256 com salt aleatório, invalida outras sessões e desativa o token antigo por cabeçalho após a alteração. O arquivo admin-password.json fica em CINE_DATA, fora da pasta pública. Sem volume persistente, a mudança pode ser perdida em reinícios ou deploys; mantenha CINE_TOKEN forte no ambiente Render para recuperação operacional. O administrador pode recuperar acesso removendo o arquivo de hash no servidor e reiniciando com um CINE_TOKEN definido. Nunca envie senhas ao GitHub.
