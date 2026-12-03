@@ -294,11 +294,11 @@ if(mode==='visitor'){
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  let frame=0,speaking=false,start=0,cutout=null;
- function prepare(){if(!img.complete||!img.naturalWidth)return;const W=256,H=256,tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const g=tmp.getContext('2d');g.drawImage(img,0,0,W,H);const pixels=g.getImageData(0,0,W,H),d=pixels.data,seen=new Uint8Array(W*H),queue=[];function visit(x,y){if(x<0||x>=W||y<0||y>=H)return;const i=y*W+x,k=i*4;if(seen[i])return;seen[i]=1;const max=Math.max(d[k],d[k+1],d[k+2]);if(max>40)return;d[k+3]=0;queue.push(i)}for(let x=0;x<W;x++){visit(x,0);visit(x,H-1)}for(let y=0;y<H;y++){visit(0,y);visit(W-1,y)}for(let n=0;n<queue.length;n++){const i=queue[n],x=i%W,y=Math.floor(i/W);visit(x-1,y);visit(x+1,y);visit(x,y-1);visit(x,y+1)}g.putImageData(pixels,0,0);cutout=tmp;img.style.visibility='hidden';ctx.clearRect(0,0,256,256);ctx.drawImage(cutout,0,0);canvas.hidden=false;}
+ function prepare(){if(!img.complete||!img.naturalWidth)return;cutout=img;img.style.visibility='visible';canvas.hidden=true;}
  if(img.complete)prepare();else img.addEventListener('load',prepare,{once:true});
  function reduced(){return motion.matches||document.documentElement.classList.contains('reduce-motion')}
  function draw(now){
-   if(!speaking||reduced()||!img.complete||!img.naturalWidth){if(cutout){ctx.clearRect(0,0,256,256);ctx.drawImage(cutout,0,0);canvas.hidden=false}else canvas.hidden=true;frame=0;return}
+   if(!speaking||reduced()||!img.complete||!img.naturalWidth){canvas.hidden=true;frame=0;return}
    canvas.hidden=false;
    const W=canvas.width,H=canvas.height;
    ctx.clearRect(0,0,W,H);ctx.drawImage(cutout||img,0,0,W,H);
@@ -315,8 +315,8 @@ if(mode==='visitor'){
    ctx.beginPath();ctx.ellipse(centerX,centerY-opening*.12,width*.25,Math.max(1,opening*.14),0,0,Math.PI*2);ctx.fillStyle='#fff0df';ctx.fill();
    ctx.restore();frame=requestAnimationFrame(draw);
  }
- function change(on){speaking=on;if(frame)cancelAnimationFrame(frame);frame=0;if(cutout){ctx.clearRect(0,0,256,256);ctx.drawImage(cutout,0,0);canvas.hidden=false}else canvas.hidden=true;if(on&&!reduced()){start=performance.now();frame=requestAnimationFrame(draw)}}
- if(!cutout)canvas.hidden=true;
+ function change(on){speaking=on;if(frame)cancelAnimationFrame(frame);frame=0;canvas.hidden=true;if(on&&!reduced()){start=performance.now();frame=requestAnimationFrame(draw)}}
+ canvas.hidden=true;
  document.addEventListener('sonora:iris-speaking',e=>change(e.detail));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)change(false);else if(portrait.dataset.speaking==='true')change(true)});
  motion.addEventListener?.('change',()=>change(portrait.dataset.speaking==='true'));
