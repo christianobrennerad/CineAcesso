@@ -74,6 +74,7 @@ if(mode==='visitor'){
 
 // Leitura voluntária em voz alta, sem ler campos privados ou interromper o filme.
 (function initReader(){
+ if(mode==='admin'||mode==='login')return;
  const synth=window.speechSynthesis, supported=!!synth&&typeof window.SpeechSynthesisUtterance==='function';
  const panel=$('readerPanel'), status=$('readerStatus'), pause=$('readerPause'), repeat=$('readerRepeat');
  let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null, controlUtterance=null;
@@ -162,7 +163,7 @@ if(mode==='visitor'){
 (function accessExtras(){
  const root=document.documentElement, prefs=[['textScale','--text-scale'],['lineSpacing','--line-spacing'],['letterSpacing',null],['palette',null]];
  for(const [id,prop] of prefs){const el=$(id);const saved=readPref('sonora-'+id);if(saved&&Array.from(el.options).some(o=>o.value===saved))el.value=saved;const apply=()=>{if(prop)root.style.setProperty(prop,el.value);else root.dataset[id]=el.value;writePref('sonora-'+id,el.value)};el.addEventListener('change',apply);apply()}
- for(const [id,cls,def] of [['simpleMode','simple',false],['focusVoice',null,false],['eventVoice',null,true],['vibration',null,false]]){const el=$(id),base=el.textContent;let on=readPref('sonora-'+id)===null?def:readPref('sonora-'+id)==='1';const render=()=>{el.setAttribute('aria-pressed',String(on));el.textContent=base+': '+(on?'ligado':'desligado');if(cls)root.classList.toggle(cls,on);writePref('sonora-'+id,on?'1':'0')};el.onclick=()=>{on=!on;render()};render()}
+ for(const [id,cls,def] of [['simpleMode','simple',false],['focusVoice',null,false],['eventVoice',null,true],['vibration',null,false]]){const el=$(id);if(!el)continue;const base=el.textContent;let on=readPref('sonora-'+id)===null?def:readPref('sonora-'+id)==='1';const render=()=>{el.setAttribute('aria-pressed',String(on));el.textContent=base+': '+(on?'ligado':'desligado');if(cls)root.classList.toggle(cls,on);writePref('sonora-'+id,on?'1':'0')};el.onclick=()=>{on=!on;render()};render()}
  $('resetVisual').onclick=()=>{for(const [id] of prefs){$(id).selectedIndex=0;$(id).dispatchEvent(new Event('change'))}if($('large').getAttribute('aria-pressed')==='true')$('large').click();if($('contrast').getAttribute('aria-pressed')==='false')$('contrast').click();if(root.dataset.theme==='light')$('quickTheme').click()};
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
  if(mode!=='visitor')return;
