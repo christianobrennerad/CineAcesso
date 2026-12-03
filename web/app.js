@@ -97,7 +97,7 @@ if(mode==='visitor'){
  if(mode==='admin'||mode==='login'||location.pathname.startsWith('/admin')){try{window.speechSynthesis?.cancel()}catch{}return;}
  const synth=window.speechSynthesis, supported=!!synth&&typeof window.SpeechSynthesisUtterance==='function';
  const panel=$('readerPanel'), status=$('readerStatus'), pause=$('readerPause'), repeat=$('readerRepeat');
- let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null, controlUtterance=null, speechTimer=null, speechWatchdog=null, sessionPlaying=false, lastAnnounce='', lastAnnounceAt=0;
+ let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null, controlUtterance=null, speechTimer=null, speechWatchdog=null, sessionPlaying=false, microphoneActive=false, lastAnnounce='', lastAnnounceAt=0;
  let screenReader=readPref('cine-screen-reader')==='1';
  let speakControls=!screenReader&&readPref('cine-speak-controls')!=='0';
  const voiceButton=$('speakControls');
@@ -124,7 +124,7 @@ if(mode==='visitor'){
  }
  function announce(text,done,force=false){
    if(!supported||screenReader||(!speakControls&&!force)||filmAudible()||running||!text){if(done)done();return}
-   if(sessionPlaying){if(done)done();return}const now=performance.now();if(!done&&(controlUtterance|| (lastAnnounce===text&&now-lastAnnounceAt<1500))){return}lastAnnounce=text;lastAnnounceAt=now;if(controlUtterance)synth.cancel();const u=makeSpeech(text);if(!u){if(done)done();return}controlUtterance=u;
+   if(sessionPlaying||microphoneActive){if(done)done();return}const now=performance.now();if(!done&&(controlUtterance|| (lastAnnounce===text&&now-lastAnnounceAt<1500))){return}lastAnnounce=text;lastAnnounceAt=now;if(controlUtterance)synth.cancel();const u=makeSpeech(text);if(!u){if(done)done();return}controlUtterance=u;
    let finished=false;const finish=()=>{if(finished)return;finished=true;if(controlUtterance===u)controlUtterance=null;if(done)done()};
    u.onend=finish;u.onerror=finish;try{synth.speak(u)}catch{finish()}
    if(done)setTimeout(finish,1800);
@@ -172,7 +172,7 @@ if(mode==='visitor'){
    if(scope==='irisDescription')return [$('irisOfficialDescription').textContent];
    if(scope==='irisWelcome')return [$('irisWelcome').textContent,'Você pode fazer uma pergunta por voz ou texto, ou escolher uma das opções de acessibilidade.'];
    if(scope==='irisVoiceTest')return ['Olá! Que bom ter você aqui. Eu sou a Iris. Estou aqui para ajudar você a aproveitar a mostra.'];
-   if(scope==='iris')return [Array.from($('irisChat').querySelectorAll('.iris-answer')).at(-1)?.textContent||'Nenhuma resposta disponível.'];
+   if(scope==='iris'){const answer=$('irisChat').querySelector('.iris-answer:last-of-type')||Array.from($('irisChat').querySelectorAll('.iris-answer')).at(-1);return [answer?.dataset.speech||answer?.textContent.replace(/^Iris:\s*/i,'')||'Nenhuma resposta disponível.'];}
    if(scope==='eventProgram'){return ['Programa do evento.', $('eventProgramTitle').textContent, $('eventProgramText').textContent,'Ordem de exibição.',...Array.from($('eventFilmList').children).map((el,i)=>'Curta '+(i+1)+'. '+el.textContent),...($('eventFilmList').children.length?[]:['A programação dos curtas ainda não foi cadastrada.'])].filter(Boolean)}
    if(scope==='program'){const list=$('visitorProgram');const items=Array.from(list.children).map((el,i)=>'Curta '+(i+1)+'. '+el.textContent.trim());return ['Programação da mostra.',...(items.length?items:['A programação ainda não foi cadastrada.'])]}
    if(scope==='metrics')return ['Monitoramento da sessão.', $('metrics').textContent.trim()];
@@ -208,12 +208,12 @@ if(mode==='visitor'){
    u.onerror=e=>{if(!active())return;completed=true;stop('Não foi possível continuar a voz. Toque em Ouvir novamente ou use seu leitor de tela.')};
    try{if(synth.paused)synth.resume();watchdog(7000);synth.speak(u);if(isIris)monitorIris(token)}catch{stop('Não foi possível iniciar a leitura.')}
  }
- function start(scope){panel.hidden=false;lastScope=scope;if(screenReader){status.textContent='Modo leitor de tela ativo. Use seu leitor para consultar o texto ou desative esse modo para ouvir a voz da Iris.';return}if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(!femaleVoice()){voiceNotice();stop('Nenhuma voz feminina em português disponível neste dispositivo. Consulte o texto ou seu leitor de tela.');if(scope==='irisWelcome')say('irisWelcomeStatus','A voz feminina não está disponível neste dispositivo. Leia as boas-vindas em texto ou use seu leitor de tela.');return}if(filmAudible()||sessionPlaying){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}const replacing=running||!!controlUtterance;stop();chunks=[scope.startsWith('iris')?'':scope==='program'?'Ouvir programação.':scope==='metrics'?'Ouvir indicadores.':scope==='tutorial'?'Ouvir tutorial.':scope==='session'?'Ouvir situação da sessão.':'Ouvir informações do site.',...content(scope)].filter(Boolean);const seen=new Set();chunks=chunks.filter(t=>{const key=t.trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');if(seen.has(key))return false;seen.add(key);return true}).flatMap(splitSpeech);index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';const token=generation;if(replacing)speechTimer=setTimeout(()=>next(token),120);else next(token)}
+ function start(scope){if(microphoneActive)return;panel.hidden=false;lastScope=scope;if(screenReader){status.textContent='Modo leitor de tela ativo. Use seu leitor para consultar o texto ou desative esse modo para ouvir a voz da Iris.';return}if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(!femaleVoice()){voiceNotice();stop('Nenhuma voz feminina em português disponível neste dispositivo. Consulte o texto ou seu leitor de tela.');if(scope==='irisWelcome')say('irisWelcomeStatus','A voz feminina não está disponível neste dispositivo. Leia as boas-vindas em texto ou use seu leitor de tela.');return}if(filmAudible()||sessionPlaying){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}const replacing=running||!!controlUtterance;stop();chunks=[scope.startsWith('iris')?'':scope==='program'?'Ouvir programação.':scope==='metrics'?'Ouvir indicadores.':scope==='tutorial'?'Ouvir tutorial.':scope==='session'?'Ouvir situação da sessão.':'Ouvir informações do site.',...content(scope)].filter(Boolean);const seen=new Set();chunks=chunks.filter(t=>{const key=t.trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');if(seen.has(key))return false;seen.add(key);return true}).flatMap(splitSpeech);index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';const token=generation;if(replacing)speechTimer=setTimeout(()=>next(token),120);else next(token)}
  if($('irisDescriptionPlay'))$('irisDescriptionPlay').onclick=()=>start('irisDescription');if($('irisWelcomePlay'))$('irisWelcomePlay').onclick=()=>start('irisWelcome');if($('irisSpeak'))$('irisSpeak').onclick=()=>start('iris');if($('irisRetryVoice'))$('irisRetryVoice').onclick=()=>start(lastScope.startsWith('iris')?lastScope:'irisWelcome');if($('irisVoiceTest')){$('irisVoiceTest').onclick=()=>{voiceNotice();start('irisVoiceTest')};}if($('readEventProgram'))$('readEventProgram').onclick=()=>start('eventProgram');$('tutorial').onclick=()=>start('tutorial');$('sessionInfo').onclick=()=>start('session');$('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');if($('readMetrics'))$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
  pause.onclick=()=>{if(!running||!supported)return;if(paused){paused=false;if(utterance)synth.resume();else next(generation);if(lastScope.startsWith('iris'))irisSpeaking(true);pause.textContent='Pausar leitura';status.textContent='Leitura retomada.'}else{paused=true;clearTimeout(speechWatchdog);clearTimeout(speechTimer);if(utterance)synth.pause();irisSpeaking(false);pause.textContent='Retomar leitura';status.textContent='Leitura pausada.'}};
  $('readerStop').onclick=()=>stop('Leitura interrompida.');repeat.onclick=()=>start(lastScope);
  $('readerRate').onchange=()=>{if(running)start(lastScope)};
- document.addEventListener('sonora:announce',e=>{if(!screenReader&&readPref('sonora-eventVoice')!=='0')announce(e.detail,null,true)});document.addEventListener('focusin',e=>{if(readPref('sonora-focusVoice')!=='1'||screenReader)return;const el=e.target;if(el.matches('button,a[href],summary,input,select')){const text=el.getAttribute('aria-label')||el.labels?.[0]?.textContent||el.textContent;announce(text?.trim(),null,true)}});document.addEventListener('sonora:stopvoice',()=>{if(running||controlUtterance)stop();controlUtterance=null});document.addEventListener('sonora:session',e=>{const playing=!!e.detail.playing;if(playing&&!sessionPlaying&&(running||controlUtterance))stop('Leitura interrompida durante a exibição.');sessionPlaying=playing;});
+ document.addEventListener('sonora:announce',e=>{if(!screenReader&&readPref('sonora-eventVoice')!=='0')announce(e.detail,null,true)});document.addEventListener('focusin',e=>{if(readPref('sonora-focusVoice')!=='1'||screenReader)return;const el=e.target;if(el.matches('button,a[href],summary,input,select')){const text=el.getAttribute('aria-label')||el.labels?.[0]?.textContent||el.textContent;announce(text?.trim(),null,true)}});document.addEventListener('sonora:stopvoice',()=>{if(running||controlUtterance)stop();controlUtterance=null});document.addEventListener('sonora:microphone',e=>{microphoneActive=!!e.detail;if(microphoneActive&&(running||controlUtterance))stop();});document.addEventListener('sonora:session',e=>{const playing=!!e.detail.playing;if(playing&&!sessionPlaying&&(running||controlUtterance))stop('Leitura interrompida durante a exibição.');sessionPlaying=playing;});
  for(const id of ['audio','preview','video','testSample']){const media=$(id);if(media)media.addEventListener('play',()=>{if(running||controlUtterance){stop('Leitura interrompida para não sobrepor o áudio da sessão.');controlUtterance=null}})};
  window.addEventListener('pagehide',()=>{if(running||controlUtterance)stop()});
 })();
@@ -247,7 +247,7 @@ if(mode==='visitor'){
  if(!['home','visitor'].includes(mode))return;
  $('irisWidget').hidden=false;
  const panel=$('irisPanel'),open=$('irisOpen'),chat=$('irisChat'),input=$('irisQuestion'),audio=$('audio');
- let session=null,lastReply='',recognition=null,homeState=null,lastTopic='',requestId=0,returnFocus=null,micConsent=false;const shortcut=$('irisShortcut'),continuous=$('irisContinuous');continuous.checked=false;
+ let session=null,lastReply='',recognition=null,homeState=null,lastTopic='',requestId=0,returnFocus=null,micConsent=false;const shortcut=$('irisShortcut'),continuous=$('irisContinuous');continuous.checked=readPref('iris-voice-autosend')!=='0';continuous.onchange=()=>writePref('iris-voice-autosend',continuous.checked?'1':'0');
  const rate=$('irisRate');rate.value=['0.8','1','1.15'].includes(readPref('iris-rate'))?readPref('iris-rate'):'1';rate.onchange=()=>writePref('iris-rate',rate.value);let greeted=false;const welcomeAuto=$('irisWelcomeAuto');welcomeAuto.checked=readPref('iris-welcome-auto')!=='0';welcomeAuto.onchange=()=>writePref('iris-welcome-auto',welcomeAuto.checked?'1':'0');const auto=$('irisAutoRead'),motionPref=$('irisMotionOff');auto.checked=readPref('iris-auto-read')==='1';motionPref.checked=readPref('iris-motion-off')==='1';document.documentElement.classList.toggle('iris-motion-off',motionPref.checked);auto.onchange=()=>writePref('iris-auto-read',auto.checked?'1':'0');motionPref.onchange=()=>{writePref('iris-motion-off',motionPref.checked?'1':'0');document.documentElement.classList.toggle('iris-motion-off',motionPref.checked)};
  $('irisStop').onclick=()=>{document.dispatchEvent(new Event('sonora:stopvoice'));recognition?.abort();say('irisActionStatus','Fala e microfone interrompidos.')};
  if(mode==='home'){const refresh=()=>api('state').then(s=>{homeState=s;session={online:true,playing:s.playing}}).catch(()=>{session={online:false}});refresh();setInterval(()=>{if(!panel.hidden)refresh()},5000);}
@@ -275,7 +275,7 @@ if(mode==='visitor'){
   if(match(/(obrigad|valeu)/))return 'Disponha! Aproveite a sessão.';
   return 'Não encontrei uma resposta segura para essa pergunta. Posso ajudar com o programa, os curtas, a audiodescrição, a conexão e a acessibilidade. Para outras informações, consulte a equipe do evento.';
  }
- function append(who,value,cls){const p=document.createElement('p');p.className=cls;const label=document.createElement('strong');label.textContent=who+': ';p.append(label,document.createTextNode(value));chat.append(p);while(chat.children.length>40)chat.firstElementChild.remove()}
+ function append(who,value,cls){const p=document.createElement('p');p.className=cls;if(cls==='iris-answer')p.dataset.speech=value;const label=document.createElement('strong');label.textContent=who+': ';p.append(label,document.createTextNode(value));chat.append(p);while(chat.children.length>40)chat.firstElementChild.remove()}
 
  const toolsPanel=$('irisTools'),toolsActions=$('irisToolsActions');let activeMenu='';
  const menus={access:[['contrast','Alternar contraste'],['theme','Alternar tema claro e escuro'],['larger','Aumentar texto'],['smaller','Diminuir texto'],['reader','Alternar modo leitor de tela'],['speech','Configurar leitura em voz alta'],['simple','Alternar modo simplificado']],audio:[['silent','Não consigo ouvir nada'],['volume','Volume muito baixo'],['delay','Áudio atrasado ou adiantado'],['test','Testar meus fones'],['stopTest','Parar teste dos fones'],['connection','Áudio interrompendo'],['resync','Sincronizar novamente'],['activate','Ativar audiodescrição']]};
@@ -323,21 +323,36 @@ if(mode==='visitor'){
  for(const b of panel.querySelectorAll('[data-iris]'))b.onclick=()=>ask(b.dataset.iris);
  $('irisClear').onclick=()=>{chat.replaceChildren();lastReply='';lastTopic='';say('irisSource','');say('irisActionStatus','Conversa apagada neste dispositivo.');$('irisSpeak').disabled=true;document.dispatchEvent(new Event('sonora:stopvoice'));input.focus()};
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SpeechRecognition){
-  const mic=$('irisMic');mic.hidden=false;$('irisStartMic').hidden=false;$('irisContinuousLabel').hidden=false;$('irisStartMic').onclick=()=>mic.click();mic.onclick=()=>{
-   if(recognition){recognition.stop();return}
-   if(session?.playing||homeState?.playing||!audio.paused||!$('testSample').paused){say('irisMicStatus','Use o campo de texto enquanto o áudio estiver tocando.');return}
-   if(!micConsent){if(!confirm('Permitir reconhecimento de voz nesta visita? O navegador pode enviar áudio ao seu provedor. Você pode parar a qualquer momento ou digitar.'))return;micConsent=true;}
+ const mic=$('irisMic'),micShortcut=$('irisStartMic');
+ mic.hidden=false;micShortcut.hidden=false;
+ const micState=on=>{mic.setAttribute('aria-pressed',String(on));mic.textContent=on?'Finalizar pergunta por voz':'Falar pergunta';document.dispatchEvent(new CustomEvent('sonora:microphone',{detail:on}))};
+ function micUnavailable(){say('irisMicStatus','Este navegador não oferece reconhecimento de voz compatível. Use o microfone do teclado do celular, o ditado do sistema ou tente Chrome.');input.focus()}
+ micShortcut.onclick=()=>mic.click();
+ if(!SpeechRecognition||!window.isSecureContext){mic.onclick=micUnavailable;return}
+ $('irisContinuousLabel').hidden=false;
+ const errors={'not-allowed':'Permissão de microfone negada. Autorize o microfone nas configurações deste site e tente novamente.','service-not-allowed':'O serviço de reconhecimento foi bloqueado pelo navegador. Use o ditado do teclado ou outro navegador.','audio-capture':'Microfone não encontrado ou indisponível. Confira o dispositivo de entrada.','no-speech':'Nenhuma fala detectada. Toque em Falar pergunta e fale após o aviso.','network':'O reconhecimento de voz não conseguiu se conectar. Verifique a internet ou use o ditado do teclado.','language-not-supported':'O navegador não oferece reconhecimento em português. Use o ditado do sistema.','aborted':'Captação interrompida.'};
+ let micTimer=null;
+ mic.onclick=()=>{
+   if(recognition){try{recognition.stop()}catch{}return}
+   if(session?.playing||homeState?.playing||!audio.paused||!$('testSample').paused){say('irisMicStatus','O áudio da mostra tem prioridade. Digite sua pergunta durante a exibição.');input.focus();return}
    document.dispatchEvent(new Event('sonora:stopvoice'));
-   const rec=new SpeechRecognition();recognition=rec;rec.lang='pt-BR';rec.interimResults=false;rec.maxAlternatives=1;
-   rec.onstart=()=>{mic.setAttribute('aria-pressed','true');mic.textContent='Parar microfone';say('irisMicStatus','Ouvindo sua pergunta.')};
-   rec.onresult=e=>{input.value=e.results[0][0].transcript;if(continuous.checked&&!panel.hidden){const question=input.value;const action=command(clean(question));if(action){say('irisMicStatus','Comando transcrito. Revise e envie para executar.');input.focus()}else{ask(question);say('irisMicStatus','Pergunta enviada. Use Fazer pergunta por voz para continuar.')}}else{say('irisMicStatus','Pergunta transcrita. Revise e envie.');input.focus()}};
-   rec.onerror=()=>say('irisMicStatus','Não foi possível reconhecer a voz. Digite sua pergunta.');
-   rec.onend=()=>{recognition=null;mic.setAttribute('aria-pressed','false');mic.textContent='Falar pergunta'};
-   try{rec.start()}catch{recognition=null;say('irisMicStatus','Microfone indisponível. Digite sua pergunta.')}
-  };
-  audio.addEventListener('play',()=>recognition?.abort());
- }
+   let rec;try{rec=new SpeechRecognition()}catch{micUnavailable();return}
+   recognition=rec;rec.lang='pt-BR';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+   let finalText='',failed=false,cancelled=false;
+   micState(true);say('irisMicStatus','Solicitando acesso ao microfone. Autorize se o navegador perguntar.');
+   const current=()=>recognition===rec;
+   function reset(){if(!current())return false;clearTimeout(micTimer);recognition=null;micState(false);return true}
+   function watchdog(ms){clearTimeout(micTimer);micTimer=setTimeout(()=>{if(!current())return;failed=true;try{rec.abort()}catch{}reset();say('irisMicStatus','O microfone não respondeu. Verifique a permissão e tente novamente.')},ms)}
+   rec.onstart=()=>{if(!current())return;watchdog(30000);say('irisMicStatus','Microfone ativo. Fale sua pergunta agora.')};
+   rec.onresult=e=>{if(!current())return;let interim='';finalText='';for(let k=0;k<e.results.length;k++){const result=e.results[k];if(result.isFinal)finalText=(k===0?'':finalText+' ')+result[0].transcript;else interim+=' '+result[0].transcript}input.value=(finalText+interim).trim().slice(0,350);if(finalText)say('irisMicStatus','Pergunta reconhecida. Finalizando…')};
+   rec.onerror=e=>{if(!current())return;failed=true;say('irisMicStatus',errors[e.error]||'Não foi possível reconhecer a voz. Tente novamente ou digite sua pergunta.');reset()};
+   rec.onend=()=>{if(!reset())return;if(failed||cancelled||panel.hidden)return;const question=finalText.trim().slice(0,350);if(!question){say('irisMicStatus','Nenhuma pergunta final reconhecida. Tente novamente ou revise o texto transcrito.');input.focus();return}input.value=question;const action=command(clean(question));if(continuous.checked&&!action){ask(question);say('irisMicStatus','Pergunta enviada.');if(!auto.checked&&readPref('cine-screen-reader')!=='1'&&!session?.playing&&!homeState?.playing&&audio.paused&&$('testSample').paused)$('irisSpeak').click()}else{say('irisMicStatus',action?'Comando reconhecido. Revise e envie para executar.':'Pergunta transcrita. Revise e envie.');$('irisSend').focus()}};
+   try{watchdog(15000);rec.start()}catch(e){reset();say('irisMicStatus',e.name==='NotAllowedError'?errors['not-allowed']:'Não foi possível iniciar o microfone. Tente novamente.')}
+ };
+ function stopMicForMedia(){if(recognition){try{recognition.abort()}catch{}}}
+ audio.addEventListener('play',stopMicForMedia);$('testSample').addEventListener('play',stopMicForMedia);
+ document.addEventListener('sonora:session',e=>{if(e.detail.playing)stopMicForMedia()});
+
 })();
 
 (function animateIrisFace(){
