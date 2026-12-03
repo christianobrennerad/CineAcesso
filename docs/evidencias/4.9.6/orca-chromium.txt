@@ -1,0 +1,14 @@
+Sonora AD 4.9.6 — ensaio de 03/12/2026
+Debian 13 · Orca 48.1 · Chromium 156.0.8078.79 · Speech Dispatcher 0.12.0
+Instância local com dados de teste e saída de áudio virtual.
+
+Orca
+16:34:29.587363 - SPEECH OUTPUT: 'Screen reader on.'
+16:34:29.664561 - SPEECH OUTPUT: 'Sessão de audiodescrição | Sonora AD - Chromium frame'
+
+Speech Dispatcher (trechos selecionados, texto sem marcação SSML)
+16:34:29.590588 - Reply from output module: 200 OK SPEAKING
+16:34:29.665440 - Queueing message: Sessão de audiodescrição | Sonora AD - Chromium frame
+16:34:29.798968 - Queueing message: Sessão de audiodescrição | Sonora AD document web
+
+O leitor gerou o anúncio do título e o enviou à fila de fala. Este recorte não registra uma escuta humana nem a confirmação dos demais anúncios.

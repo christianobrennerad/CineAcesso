@@ -4,6 +4,10 @@
 
 A amostra apresentou barreiras de acesso por teclado e de apresentação com texto ampliado. O resultado é uma avaliação técnica parcial. A conformidade integral com o nível AA não está demonstrada.
 
+## Reteste da versão 4.9.6
+
+A captura intermediária mostrou que o seletor cabia na janela de 320 px na versão 4.9.5, mas cortava a opção “Normal” com texto a 200%. A versão 4.9.6 preserva os 320 px e exibe o texto da opção. O teste de navegador agora verifica espaço para a opção mais longa, incluindo a reserva para a seta do controle. [Resultados executados](TESTES_E_HOMOLOGACAO.md) · [Capturas e medições](evidencias/4.9.6/README.md)
+
 ## Reteste da versão 4.9.5
 
 | Achado da versão 4.9.4 | Resultado do reteste |
@@ -14,7 +18,7 @@ A amostra apresentou barreiras de acesso por teclado e de apresentação com tex
 
 Passaram 23 testes de backend, 9 testes de navegador e 12 cenários BDD. Em 12 estados de tela, o axe não encontrou violações e sinalizou pontos de contraste para revisão manual. Em uma sessão local com uma trilha de teste, a reprodução sincronizada, a pausa e o encerramento funcionaram com o **Modo leitor de tela** ligado. Nesse modo, as boas-vindas da Iris foram disponibilizadas em texto e nenhuma fala integrada foi acionada no roteiro. O teste observou a árvore de acessibilidade e as chamadas à síntese do navegador.
 
-A matriz abaixo preserva a avaliação da versão 4.9.4. A validação dos anúncios com NVDA, VoiceOver, TalkBack e outros leitores reais segue pendente. O ambiente disponível executa Linux sem leitor de tela instalado e não inclui dispositivos Windows, Android ou Apple.
+A matriz abaixo preserva a avaliação da versão 4.9.4. Naquela rodada, a validação se limitou à árvore de acessibilidade do navegador. Consulte a [matriz de leitores de tela](LEITORES_DE_TELA.md) para o estado atual por plataforma.
 
 ## Escopo e método
 

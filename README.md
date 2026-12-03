@@ -4,12 +4,26 @@
 
 Plataforma web de acessibilidade audiovisual que permite acompanhar mostras e exibições com audiodescrições pré-gravadas, sincronizadas com a sessão e reproduzidas diretamente no dispositivo do visitante.
 
-![Versão](https://img.shields.io/badge/versão-4.9.5-yellow)
+![Versão](https://img.shields.io/badge/versão-4.9.6-yellow)
 ![Status](https://img.shields.io/badge/status-MVP%20acadêmico-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 [![Testes](https://github.com/christianobrennerad/Sonora-AD/actions/workflows/quality.yml/badge.svg)](https://github.com/christianobrennerad/Sonora-AD/actions/workflows/quality.yml)
 
 **[Acessar plataforma](https://sonoraad-cinema.onrender.com/) · [Área do visitante](https://sonoraad-cinema.onrender.com/ouvir) · [Administração](https://sonoraad-cinema.onrender.com/admin)**
+
+## Comece por aqui
+
+- **Visitantes:** abra [a sessão](https://sonoraad-cinema.onrender.com/ouvir), conecte os fones e use **Testar áudio**. Toque em **Ativar audiodescrição** e aguarde a exibição.
+- **Organização:** use o [painel administrativo](https://sonoraad-cinema.onrender.com/admin) para publicar a programação, preparar as faixas e ensaiar antes de compartilhar o QR Code.
+- **Validação:** consulte os [resultados dos testes](docs/TESTES_E_HOMOLOGACAO.md), a [matriz de acessibilidade](docs/VALIDACAO_WCAG_22_AA.md) e as [telas dos bugs](docs/evidencias/4.9.6/README.md).
+
+## Atualizações recentes
+
+| Versão | Mudanças |
+| --- | --- |
+| **4.9.6** | Ajuste do seletor de velocidade da leitura em telas estreitas com texto a 200%. Relatório de testes, evidências antes e depois e roteiro de tecnologias assistivas reunidos no repositório. |
+| **4.9.5** | A Iris passou a usar um diálogo com foco restrito e retorno ao acionador. Home, sessão, login e painel passaram a ter títulos de aba próprios. |
+| **4.9.4** | O link do QR Code passou a abrir a sessão diretamente. Ativação, teste de áudio e estado de espera ficaram em primeiro plano. |
 
 ## Sobre o projeto
 
@@ -171,8 +185,10 @@ A meta de acessibilidade é WCAG 2.2 AA, sem alegação de certificação. Ainda
 - [Manual técnico original e detalhes de operação](docs/REFERENCIA_TECNICA.md)
 - [Cenários BDD](docs/BDD.md)
 - [Registro de falhas e correções](docs/REGISTRO_DE_CORRECOES.md)
-- [Homologação](docs/HOMOLOGACAO_3.md)
-- [Validação WCAG 2.2 AA e reteste da versão 4.9.5](docs/VALIDACAO_WCAG_22_AA.md)
+- [Testes manuais e automatizados](docs/TESTES_E_HOMOLOGACAO.md)
+- [Telas de bugs e retestes](docs/evidencias/4.9.6/README.md)
+- [Homologação histórica](docs/HOMOLOGACAO_3.md)
+- [Matriz WCAG 2.2 AA e histórico dos retestes](docs/VALIDACAO_WCAG_22_AA.md)
 - [Leitores de tela](docs/LEITORES_DE_TELA.md)
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 - [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria/)

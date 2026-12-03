@@ -2,6 +2,21 @@
 
 Registro histórico extraído da documentação anterior. As configurações e funcionalidades descritas em versões antigas podem ter sido substituídas. Para instruções atuais, consulte o [README](../README.md).
 
+## Versão 4.9.6
+
+- O seletor de velocidade mantém as opções legíveis em 320 px com texto a 200%.
+- O [relatório de testes e homologação](TESTES_E_HOMOLOGACAO.md) reúne os testes manuais, as suítes automatizadas e as evidências antes e depois.
+
+## Versão 4.9.5
+
+- Iris em diálogo modal, com navegação de teclado restrita ao diálogo e retorno do foco ao botão de abertura.
+- Títulos específicos na sessão, no login e no painel administrativo. Ajuste inicial na redistribuição dos controles de voz.
+
+## Versão 4.9.4
+
+- Entrada direta em `/ouvir`, controles principais em primeiro plano e mensagem explícita durante a espera.
+- Atalho da Iris no cabeçalho em telas estreitas e canal de solicitação para eventos.
+
 ## Acessibilidade 3.0
 Tutorial falado, teste de fones por tom suave, preparação em cinco etapas, avisos configuráveis, personalização de texto e paleta, modo simplificado, voz opcional ao foco, vibração opcional, Wake Lock e Media Session quando disponíveis, preparação manual da próxima faixa e manifesto PWA. O service worker armazena apenas recursos estáticos, nunca estado da sessão ou mídia. A instalação e a execução em segundo plano dependem do navegador. A homologação real com leitores de tela e participantes voluntários permanece necessária.
 

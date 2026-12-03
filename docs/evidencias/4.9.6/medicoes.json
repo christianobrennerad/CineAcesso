@@ -1,0 +1,38 @@
+{
+  "4.9.4": {
+    "titles": {
+      "/": "Sonora AD — Cinema para todos",
+      "/ouvir": "Sonora AD — Cinema para todos",
+      "/admin": "Sonora AD — Cinema para todos"
+    },
+    "focus": {
+      "text": "Sobre o Sonora AD e condições de utilização",
+      "id": "",
+      "inside": false,
+      "covered": true
+    },
+    "layout": {
+      "window": 320,
+      "page": 385,
+      "rateRight": 385
+    }
+  },
+  "4.9.6": {
+    "titles": {
+      "/": "Sonora AD — Cinema para todos",
+      "/ouvir": "Sessão de audiodescrição | Sonora AD",
+      "/admin": "Acesso administrativo | Sonora AD"
+    },
+    "focus": {
+      "text": "Fechar Iris",
+      "id": "irisCloseTop",
+      "inside": true,
+      "covered": false
+    },
+    "layout": {
+      "window": 320,
+      "page": 320,
+      "rateRight": 267
+    }
+  }
+}

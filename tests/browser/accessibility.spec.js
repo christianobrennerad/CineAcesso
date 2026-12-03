@@ -116,6 +116,15 @@ test('Iris and speech controls reflow with text at 200 percent',async({page})=>{
  expect(await panel.evaluate(el=>el.scrollWidth)).toBe(await panel.evaluate(el=>el.clientWidth));
  await page.locator('#irisCloseTop').click();
  await expectNoOverflow();
+ const room=await page.locator('#readerRate').evaluate(select=>{
+  const style=getComputedStyle(select);
+  const context=document.createElement('canvas').getContext('2d');
+  context.font=style.font;
+  const longest=Math.max(...Array.from(select.options,option=>context.measureText(option.text).width));
+  const available=select.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-24;
+  return available-longest;
+ });
+ expect(room).toBeGreaterThanOrEqual(0);
 });
 
 test('titles identify the home, session, login and admin pages',async({page})=>{
