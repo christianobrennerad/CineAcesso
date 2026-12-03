@@ -91,7 +91,7 @@ if(mode==='visitor'){
    if(el.matches('a[href]')&&!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&!el.hasAttribute('download')&&(!el.target||el.target==='_self')){
      const url=new URL(el.href,location.href);
      if(url.origin===location.origin&&url.pathname===location.pathname&&url.search===location.search&&url.hash){announce(text);return}
-     if(url.origin===location.origin&&url.pathname==='/'&&!url.hash){e.preventDefault();announce(text,()=>location.assign(url.href));return}
+     if(url.origin===location.origin&&url.pathname==='/'&&(url.search!==location.search||!url.hash)){e.preventDefault();announce(text,()=>location.assign(url.href));return}
    }
    announce(text);
  });
@@ -106,7 +106,7 @@ if(mode==='visitor'){
  function filmAudible(){return ['audio','preview','video'].some(id=>{const m=$(id);return m&&!m.paused&&!m.ended})}
  function stop(message){generation++;running=false;paused=false;if(supported)synth.cancel();utterance=null;pause.disabled=true;pause.textContent='Pausar leitura';if(message)status.textContent=message}
  function visible(el){return !el.closest('[hidden],[aria-hidden="true"]')&&el.getClientRects().length>0}
- function parts(root){return Array.from(root.querySelectorAll('h1,h2,h3,p,li,label,summary,.film strong')).filter(el=>visible(el)&&!el.closest('.reader-panel')&&!el.querySelector('input[type=password]')).map(el=>el.textContent.trim()).filter(Boolean)}
+ function parts(root){return Array.from(root.querySelectorAll('h1,h2,h3,p,li,label,summary,dt,dd,.film strong')).filter(el=>visible(el)&&!el.closest('.reader-panel')&&!el.querySelector('input[type=password]')).map(el=>el.textContent.trim()).filter(Boolean)}
  function content(scope){
    if(scope==='program'){const list=$('visitorProgram');const items=Array.from(list.children).map((el,i)=>'Curta '+(i+1)+'. '+el.textContent.trim());return ['Programação da mostra.',...(items.length?items:['A programação ainda não foi cadastrada.'])]}
    if(scope==='metrics')return ['Monitoramento da sessão.', $('metrics').textContent.trim()];
@@ -116,7 +116,7 @@ if(mode==='visitor'){
    const items=parts(root).filter(t=>!/^Chave do organizador/.test(t));
    if(mode==='visitor'&&!$('visitorProgram').children.length)items.push('A programação ainda não foi cadastrada.');
    const guide=mode==='home'?'Para participar, selecione Entrar na sessão. Para gerenciar uma mostra, selecione Organizar mostra.':mode==='visitor'?'Use o botão Ativar audiodescrição para ouvir o filme. Você pode consultar a programação e abrir os controles de áudio e sincronização.':'Use os controles para cadastrar áudios, gerar o QR Code, organizar a programação e iniciar ou pausar a sessão.';
-   return [...intro,...items,guide,'No menu Acessibilidade e aparência, escolha tema claro, escuro ou do sistema, alto contraste, ampliação de texto e redução de movimento.'];
+   return [...intro,...items,guide,...parts(document.querySelector('footer')),'No menu Acessibilidade e aparência, escolha tema claro, escuro ou do sistema, alto contraste, ampliação de texto e redução de movimento.'];
  }
  function next(token){
    if(token!==generation||!running)return;
