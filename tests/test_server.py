@@ -138,3 +138,26 @@ def test_admin_access():
     assert c.post('/api/admin/logout',headers={'x-sonora-admin':'1'}).status_code==200
     assert c.get('/api/admin/session').status_code==403
     assert 'id="upload"' not in c.get('/admin').text
+
+def test_admin_password_change(monkeypatch,tmp_path):
+    monkeypatch.setattr(server,'PASSWORD_FILE',tmp_path/'password.json')
+    server.admin_sessions.clear()
+    server.login_attempts.clear()
+    with TestClient(server.app) as client, TestClient(server.app) as other:
+        headers={'x-sonora-admin':'1'}
+        assert client.post('/api/admin/password',headers=headers,json={}).status_code==403
+        assert client.post('/api/admin/login',json={'password':server.TOKEN}).status_code==200
+        assert other.post('/api/admin/login',json={'password':server.TOKEN}).status_code==200
+        payload={'current':server.TOKEN,'new':'test-only-password-321','confirmation':'test-only-password-321'}
+        assert client.post('/api/admin/password',headers=headers,json={**payload,'current':'wrong'}).status_code==400
+        assert client.post('/api/admin/password',headers=headers,json={**payload,'confirmation':'mismatch'}).status_code==400
+        assert client.post('/api/admin/password',headers=headers,json=payload).status_code==200
+        assert client.get('/api/admin/session').status_code==200
+        assert other.get('/api/admin/session').status_code==403
+        assert client.post('/api/admin/logout',headers=headers).status_code==200
+        assert client.post('/api/admin/login',json={'password':server.TOKEN}).status_code==403
+        assert client.post('/api/admin/login',json={'password':payload['new']}).status_code==200
+        assert payload['new'] not in server.PASSWORD_FILE.read_text()
+        assert other.get('/api/metrics',headers={'x-admin-token':server.TOKEN}).status_code==403
+    server.admin_sessions.clear()
+    server.login_attempts.clear()
