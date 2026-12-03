@@ -119,3 +119,6 @@ Menus de acessibilidade e diagnóstico de áudio com controles reais e comandos 
 
 ## Versão 4.2 — Descoberta e uso da Iris
 Atalho textual prioritário no cabeçalho público, opções de entrada imediatas por voz ou texto, apresentação opcional, retorno de foco ao acionador, modo de envio automático de perguntas ditadas (comandos operacionais sempre exigem revisão), autorização de microfone por visita e preservação da prioridade do áudio. Não há escuta contínua em segundo plano. Validação manual com leitores de tela ainda necessária.
+
+## Versão 4.3 — Boas-vindas por voz
+Ao abrir Iris por qualquer acionador, a saudação é solicitada imediatamente mediante gesto do visitante, se habilitada. Preferência desativável, alternativa em texto e aviso para leitor de tela, proteção de áudio da sessão. A síntese exige voz feminina em português disponível no dispositivo.
