@@ -235,14 +235,16 @@ if(mode==='visitor'){
 })();
 
 (function initIris(){
- if(mode!=='visitor')return;
+ if(!['home','visitor'].includes(mode))return;
+ $('irisWidget').hidden=false;
  const panel=$('irisPanel'),open=$('irisOpen'),chat=$('irisChat'),input=$('irisQuestion'),audio=$('audio');
- let session=null,lastReply='',recognition=null;
+ let session=null,lastReply='',recognition=null,homeState=null;
+ if(mode==='home'){const refresh=()=>api('state').then(s=>{homeState=s;session={online:true}}).catch(()=>{session={online:false}});refresh();setInterval(()=>{if(!panel.hidden)refresh()},5000);}
  document.addEventListener('sonora:session',e=>{session=e.detail});
  const clean=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const text=id=>$(id)?.textContent.trim()||'';
+ const text=id=>{if(mode==='home'){if(id==='eventProgramTitle')return homeState?.eventProgram?.title||'';if(id==='eventProgramText')return homeState?.eventProgram?.text||'O programa completo ainda não foi publicado.';if(id==='connection')return session?.online?'Conectado à mostra':'Conexão não confirmada';if(id==='sessionNotice'){if(!session?.online)return 'Não foi possível confirmar a sessão.';const f=homeState?.films?.find(x=>x.id===homeState.film);return homeState?.ended?'A mostra foi encerrada.':f?(homeState.playing?'Em exibição: ':'Curta selecionado: ')+f.title:'Aguardando o início da mostra.'}if(id==='accessibleTime')return '';}return $(id)?.textContent.trim()||'';};
  function response(q){
-  const n=clean(q), match=re=>re.test(n), films=Array.from($('visitorProgram').children).map(x=>x.textContent.trim()), notice=text('sessionNotice');
+  const n=clean(q), match=re=>re.test(n), films=mode==='home'?(homeState?.films||[]).map(x=>x.title):Array.from($('visitorProgram').children).map(x=>x.textContent.trim()), notice=text('sessionNotice');
   if(match(/avatar|aparencia|como voce e|descreva.*iris|descricao.*iris/))return text('irisOfficialDescription');
   if(match(/\b(oi|ola|bom dia|boa tarde|boa noite)\b/)&&n.length<25)return 'Olá! Sou Iris, sua assistente de acessibilidade. Como posso ajudar?';
   if(match(/(proxim|seguinte).*(curta|filme)|qual.*proxim/))return session?.online===false?'A conexão está interrompida. Não posso confirmar o próximo curta agora.':notice+(films.length?' A ordem cadastrada é: '+films.join('; ')+'.':'');
@@ -263,7 +265,7 @@ if(mode==='visitor'){
  function append(who,value,cls){const p=document.createElement('p');p.className=cls;const label=document.createElement('strong');label.textContent=who+': ';p.append(label,document.createTextNode(value));chat.append(p);while(chat.children.length>40)chat.firstElementChild.remove()}
  function ask(q){q=q.trim().slice(0,350);if(!q)return;append('Você',q,'iris-question');lastReply=response(q);append('Iris',lastReply,'iris-answer');$('irisSpeak').disabled=false;input.value=''}
  function setOpen(on){panel.hidden=!on;open.setAttribute('aria-expanded',String(on));if(on)$('irisHeading').focus();else{recognition?.abort();document.dispatchEvent(new Event('sonora:stopvoice'));open.focus()}}
- open.onclick=()=>setOpen(panel.hidden);$('irisClose').onclick=()=>setOpen(false);
+ open.onclick=()=>setOpen(panel.hidden);$('irisClose').onclick=$('irisCloseTop').onclick=()=>setOpen(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)setOpen(false)});
  $('irisForm').onsubmit=e=>{e.preventDefault();ask(input.value)};
  for(const b of panel.querySelectorAll('[data-iris]'))b.onclick=()=>ask(b.dataset.iris);
  $('irisClear').onclick=()=>{chat.replaceChildren();lastReply='';$('irisSpeak').disabled=true;document.dispatchEvent(new Event('sonora:stopvoice'));input.focus()};
@@ -286,18 +288,20 @@ if(mode==='visitor'){
 })();
 
 (function animateIrisFace(){
- if(mode!=='visitor')return;
+ if(!['home','visitor'].includes(mode))return;
  const portrait=$('irisPortrait'),canvas=$('irisAnimatedFace'),img=portrait?.querySelector('img');
  if(!canvas||!img)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- let frame=0,speaking=false,start=0;
+ let frame=0,speaking=false,start=0,cutout=null;
+ function prepare(){if(!img.complete||!img.naturalWidth)return;const W=256,H=256,tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const g=tmp.getContext('2d');g.drawImage(img,0,0,W,H);const pixels=g.getImageData(0,0,W,H),d=pixels.data,seen=new Uint8Array(W*H),queue=[];function visit(x,y){if(x<0||x>=W||y<0||y>=H)return;const i=y*W+x,k=i*4;if(seen[i])return;seen[i]=1;const max=Math.max(d[k],d[k+1],d[k+2]);if(max>40)return;d[k+3]=0;queue.push(i)}for(let x=0;x<W;x++){visit(x,0);visit(x,H-1)}for(let y=0;y<H;y++){visit(0,y);visit(W-1,y)}for(let n=0;n<queue.length;n++){const i=queue[n],x=i%W,y=Math.floor(i/W);visit(x-1,y);visit(x+1,y);visit(x,y-1);visit(x,y+1)}g.putImageData(pixels,0,0);cutout=tmp;img.style.visibility='hidden';ctx.clearRect(0,0,256,256);ctx.drawImage(cutout,0,0);canvas.hidden=false;}
+ if(img.complete)prepare();else img.addEventListener('load',prepare,{once:true});
  function reduced(){return motion.matches||document.documentElement.classList.contains('reduce-motion')}
  function draw(now){
-   if(!speaking||reduced()||!img.complete||!img.naturalWidth){canvas.hidden=true;frame=0;return}
+   if(!speaking||reduced()||!img.complete||!img.naturalWidth){if(cutout){ctx.clearRect(0,0,256,256);ctx.drawImage(cutout,0,0);canvas.hidden=false}else canvas.hidden=true;frame=0;return}
    canvas.hidden=false;
    const W=canvas.width,H=canvas.height;
-   ctx.clearRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);
+   ctx.clearRect(0,0,W,H);ctx.drawImage(cutout||img,0,0,W,H);
    // Coordenadas normalizadas no retrato oficial, centradas nos lábios.
    const x=.40*W,y=.445*H,width=.20*W,height=.105*H;
    const t=(now-start)/1000,beat=(Math.sin(t*23)+Math.sin(t*34+1.2)*.38+1.38)/2.76;
@@ -311,8 +315,8 @@ if(mode==='visitor'){
    ctx.beginPath();ctx.ellipse(centerX,centerY-opening*.12,width*.25,Math.max(1,opening*.14),0,0,Math.PI*2);ctx.fillStyle='#fff0df';ctx.fill();
    ctx.restore();frame=requestAnimationFrame(draw);
  }
- function change(on){speaking=on;if(frame)cancelAnimationFrame(frame);frame=0;canvas.hidden=true;if(on&&!reduced()){start=performance.now();frame=requestAnimationFrame(draw)}}
- canvas.hidden=true;
+ function change(on){speaking=on;if(frame)cancelAnimationFrame(frame);frame=0;if(cutout){ctx.clearRect(0,0,256,256);ctx.drawImage(cutout,0,0);canvas.hidden=false}else canvas.hidden=true;if(on&&!reduced()){start=performance.now();frame=requestAnimationFrame(draw)}}
+ if(!cutout)canvas.hidden=true;
  document.addEventListener('sonora:iris-speaking',e=>change(e.detail));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)change(false);else if(portrait.dataset.speaking==='true')change(true)});
  motion.addEventListener?.('change',()=>change(portrait.dataset.speaking==='true'));
