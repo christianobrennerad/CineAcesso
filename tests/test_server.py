@@ -161,3 +161,15 @@ def test_admin_password_change(monkeypatch,tmp_path):
         assert other.get('/api/metrics',headers={'x-admin-token':server.TOKEN}).status_code==403
     server.admin_sessions.clear()
     server.login_attempts.clear()
+
+
+def test_admin_has_no_synthetic_voice_controls():
+    server.login_attempts.clear()
+    with TestClient(app) as client:
+        assert 'id="readPage"' not in client.get('/admin').text
+        assert client.post('/api/admin/login',json={'password':server.TOKEN}).status_code==200
+        page=client.get('/admin').text
+        for control in ('readPage','readMetrics','speakControls','focusVoice','eventVoice','readerPanel'):
+            assert f'id="{control}"' not in page
+        assert 'id="testAudio"' in page and 'id="audioFile"' in page
+        assert 'id="readPage"' in client.get('/?mode=visitor').text
