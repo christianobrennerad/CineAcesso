@@ -117,3 +117,14 @@ button,a.primary,a.secondary,summary{min-height:44px;overflow-wrap:anywhere}body
 @media(prefers-reduced-motion:reduce){.iris-mouth{animation:none!important;opacity:0!important}}
 
 .iris-animated-face{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}.reduce-motion .iris-animated-face{display:none!important}@media(prefers-reduced-motion:reduce){.iris-animated-face{display:none!important}}
+
+/* Avatar flutuante sem moldura; painel independente. */
+#irisWidget{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:40;margin:0;padding:0;background:none;border:0;box-shadow:none;width:auto;max-width:calc(100vw - 24px)}
+body[data-mode="visitor"] #irisWidget{bottom:calc(76px + env(safe-area-inset-bottom))}
+#irisWidget #irisOpen{display:block;width:clamp(84px,22vw,132px);height:auto;aspect-ratio:1;padding:0;margin:0 0 0 auto;border:0;background:transparent;border-radius:12px;min-height:48px;box-shadow:none}
+#irisWidget .iris-portrait{width:100%;height:100%;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+#irisWidget .iris-avatar{background:transparent}
+#irisWidget .iris-animated-face{display:block!important}
+#irisWidget #irisPanel{position:absolute;bottom:calc(100% + 8px);right:0;width:min(390px,calc(100vw - 24px));max-height:min(65dvh,570px);overflow:auto;overscroll-behavior:contain;padding:1rem;background:var(--panel);border:1px solid var(--border);border-radius:18px;box-shadow:0 8px 28px #0004}
+.iris-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.iris-panel-heading h2{margin:0}.iris-panel-heading button{min-width:48px;font-size:1.5rem}
+body[data-mode="home"] main,body[data-mode="visitor"] main{padding-bottom:150px}
