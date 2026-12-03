@@ -131,3 +131,6 @@ Saudação automática uma vez por carregamento da página, velocidade própria 
 
 ## Versão 4.6 — Avaliação final e relatório
 Convite voluntário exibido ao encerrar a mostra, formulário anônimo com nota geral, seis critérios opcionais, autonomia, dificuldade e intenção de retorno. Relatório administrativo agregado com distribuição de notas, médias por critério, CSV, impressão/PDF pelo navegador e JSON. Respostas antigas mantidas; os totais acumulam nesta instalação e não são separados por evento. Hospedagem gratuita não garante persistência. Nenhum dado pessoal solicitado.
+
+## Versão 4.6.1 — Estabilidade da fala
+Segmentação de texto em frases curtas, transição assíncrona entre trechos, proteção contra callbacks antigos, limite de espera com recuperação manual, redução de anúncios concorrentes e interrupção apenas na transição para exibição. A voz ainda depende do motor do navegador. 
