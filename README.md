@@ -107,3 +107,6 @@ O retrato utiliza uma camada de boca animada durante eventos de início, pausa, 
 
 ## Versão 3.15 — Movimento facial
 Animação localizada em canvas, acionada por eventos de síntese e monitoramento de speechSynthesis.speaking. A boca alterna abertura durante a fala; não é lip-sync fonético. A imagem original permanece em repouso e quando a redução de movimento está ativa.
+
+## Versão 3.16 — Iris flutuante
+Avatar no canto inferior direito desde a página inicial e na área do visitante, com remoção do fundo escuro conectado às bordas em canvas. O painel abre ao tocar no avatar e pode ser fechado pelo botão ou Escape. A área administrativa não apresenta a assistente.
