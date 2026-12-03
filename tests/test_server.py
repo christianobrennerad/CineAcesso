@@ -100,3 +100,24 @@ def test_html_cache():
 
 def test_title_null():
     assert c.post('/api/films',headers=h,json={'title':None}).status_code==400
+
+def test_test_tone():
+    import wave,io
+    response=c.get('/test-tone.wav')
+    assert response.status_code==200
+    with wave.open(io.BytesIO(response.content),'rb') as w:
+        assert w.getnchannels()==1 and w.getnframes()==32000
+
+def test_session_end_flag():
+    assert c.post('/api/control',headers=h,json={'film':None,'position':0,'playing':False,'ended':True}).json()['ended'] is True
+    assert c.post('/api/control',headers=h,json={'film':None,'position':0,'playing':False}).json()['ended'] is False
+
+def test_websocket_snapshot():
+    with c.websocket_connect('/ws/state') as ws:
+        data=ws.receive_json()
+        assert 'films' in data and 'ended' in data and 'serverTime' in data
+
+def test_pwa_assets():
+    for path in ['/manifest.webmanifest','/sw.js','/icon.svg']:
+        assert c.get(path).status_code==200
+    assert c.get('/manifest.webmanifest').json()['name']=='Sonora AD'
