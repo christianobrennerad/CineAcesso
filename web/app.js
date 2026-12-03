@@ -49,3 +49,43 @@ if(mode==='visitor'){
  $('activate').onclick=async()=>{if(enabled&&!blocked){enabled=false;audio.pause();$('activate').textContent='Ativar audiodescrição';$('activate').setAttribute('aria-pressed','false');say('audioStatus','Audiodescrição desativada.');return}enabled=true;blocked=false;$('activate').textContent='Desativar audiodescrição';$('activate').setAttribute('aria-pressed','true');if(current&&audio.src){try{await audio.play();if(!last?.playing)audio.pause()}catch{blocked=true;$('activate').textContent='Ativar audiodescrição';$('activate').setAttribute('aria-pressed','false')}}await apply(true);if(!current)say('audioStatus','Aguardando o curta. Se solicitado pelo navegador, toque novamente para iniciar o áudio.')};
  $('volume').oninput=()=>{audio.volume=Number($('volume').value)};$('offset').onchange=()=>apply(true);$('resync').onclick=()=>poll().then(()=>apply(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});poll();setInterval(poll,500);setInterval(()=>{api('presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:visitorId,ready:enabled&&!blocked&&audio.readyState>=2,drift:current&&last?.playing?audio.currentTime-target():null})}).catch(()=>{})},3000); 
 }
+
+
+// Leitura voluntária em voz alta, sem ler campos privados ou interromper o filme.
+(function initReader(){
+ const synth=window.speechSynthesis, supported=!!synth&&typeof window.SpeechSynthesisUtterance==='function';
+ const panel=$('readerPanel'), status=$('readerStatus'), pause=$('readerPause'), repeat=$('readerRepeat');
+ let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null;
+ function filmAudible(){return ['audio','preview','video'].some(id=>{const m=$(id);return m&&!m.paused&&!m.ended})}
+ function stop(message){generation++;running=false;paused=false;if(supported)synth.cancel();utterance=null;pause.disabled=true;pause.textContent='Pausar leitura';if(message)status.textContent=message}
+ function visible(el){return !el.closest('[hidden],[aria-hidden="true"]')&&el.getClientRects().length>0}
+ function parts(root){return Array.from(root.querySelectorAll('h1,h2,h3,p,li,label,summary')).filter(el=>visible(el)&&!el.closest('.reader-panel')&&!el.querySelector('input[type=password]')).map(el=>el.textContent.trim()).filter(Boolean)}
+ function content(scope){
+   if(scope==='program'){const list=$('visitorProgram');const items=Array.from(list.children).map((el,i)=>'Curta '+(i+1)+'. '+el.textContent.trim());return ['Programação da mostra.',...(items.length?items:['A programação ainda não foi cadastrada.'])]}
+   if(scope==='metrics')return ['Monitoramento da sessão.', $('metrics').textContent.trim()];
+   const root=$( ['home','admin','visitor'].includes(mode)?mode:'home');
+   const intro=['CineAcesso. O cinema se sente.'];
+   if(mode==='home')intro.push('Este aplicativo permite ouvir audiodescrições pré-gravadas em sincronia com os filmes exibidos no telão.');
+   const items=parts(root).filter(t=>!/^Chave do organizador/.test(t));
+   if(mode==='visitor'&&!$('visitorProgram').children.length)items.push('A programação ainda não foi cadastrada.');
+   const guide=mode==='home'?'Para participar, selecione Entrar na sessão. Para gerenciar uma mostra, selecione Organizar mostra.':mode==='visitor'?'Use o botão Ativar audiodescrição para ouvir o filme. Você pode consultar a programação e abrir os controles de áudio e sincronização.':'Use os controles para cadastrar áudios, gerar o QR Code, organizar a programação e iniciar ou pausar a sessão.';
+   return [...intro,...items,guide,'No menu Acessibilidade e aparência, escolha tema claro, escuro ou do sistema, alto contraste, ampliação de texto e redução de movimento.'];
+ }
+ function next(token){
+   if(token!==generation||!running)return;
+   if(filmAudible()){stop('Leitura interrompida para não sobrepor o áudio da sessão.');return}
+   if(index>=chunks.length){stop('Leitura concluída.');return}
+   utterance=new SpeechSynthesisUtterance(chunks[index]);utterance.lang='pt-BR';utterance.rate=Number($('readerRate').value)||1;
+   const voices=synth.getVoices();const voice=voices.find(v=>v.lang.toLowerCase()==='pt-br')||voices.find(v=>v.lang.toLowerCase().startsWith('pt'));if(voice)utterance.voice=voice;
+   utterance.onend=()=>{if(token!==generation)return;index++;next(token)};
+   utterance.onerror=e=>{if(token===generation)stop('Não foi possível reproduzir a leitura. Verifique as vozes do dispositivo ou use o leitor de tela.')};
+   synth.speak(utterance);
+ }
+ function start(scope){panel.hidden=false;lastScope=scope;if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(filmAudible()){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}stop();chunks=content(scope);index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';next(generation)}
+ $('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
+ pause.onclick=()=>{if(!running||!supported)return;if(paused){synth.resume();paused=false;pause.textContent='Pausar leitura';status.textContent='Leitura retomada.'}else{synth.pause();paused=true;pause.textContent='Retomar leitura';status.textContent='Leitura pausada.'}};
+ $('readerStop').onclick=()=>stop('Leitura interrompida.');repeat.onclick=()=>start(lastScope);
+ $('readerRate').onchange=()=>{if(running)start(lastScope)};
+ for(const id of ['audio','preview','video'])$(id).addEventListener('play',()=>{if(running)stop('Leitura interrompida para não sobrepor o áudio da sessão.')});
+ window.addEventListener('pagehide',()=>{if(running)stop()});
+})();
