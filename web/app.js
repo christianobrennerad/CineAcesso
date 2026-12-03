@@ -160,7 +160,8 @@ if(mode==='visitor'){
    announce(label+'. '+value);
  });
  function filmAudible(){return ['audio','preview','video','testSample'].some(id=>{const m=$(id);return m&&!m.paused&&!m.ended})}
- function stop(message){generation++;running=false;paused=false;if(supported)synth.cancel();utterance=null;pause.disabled=true;pause.textContent='Pausar leitura';if(message)status.textContent=message}
+ function irisSpeaking(on){const p=$('irisPortrait');if(!p)return;p.dataset.speaking=String(on);if($('irisSpeechIndicator'))$('irisSpeechIndicator').textContent=on?'Iris está falando…':'Pronta para conversar';}
+ function stop(message){irisSpeaking(false);generation++;running=false;paused=false;if(supported)synth.cancel();utterance=null;pause.disabled=true;pause.textContent='Pausar leitura';if(message)status.textContent=message}
  function visible(el){return !el.closest('[hidden],[aria-hidden="true"]')&&el.getClientRects().length>0}
  function parts(root){return Array.from(root.querySelectorAll('h1,h2,h3,p,li,label,summary,dt,dd,.film strong')).filter(el=>visible(el)&&!el.closest('.reader-panel')&&!el.querySelector('input[type=password]')).map(el=>el.textContent.trim()).filter(Boolean)}
  function content(scope){
@@ -186,13 +187,18 @@ if(mode==='visitor'){
    if(filmAudible()){stop('Leitura interrompida para não sobrepor o áudio da sessão.');return}
    if(index>=chunks.length){stop('Leitura concluída.');return}
    utterance=makeSpeech(chunks[index],lastScope);if(!utterance){voiceNotice();stop('Nenhuma voz feminina em português disponível. Use o texto ou instale uma voz feminina no dispositivo.');return;}
-   utterance.onend=()=>{if(token!==generation)return;index++;next(token)};
+   const isIris=lastScope.startsWith('iris');
+   utterance.onstart=()=>{if(token===generation&&isIris&&!paused)irisSpeaking(true)};
+   utterance.onboundary=e=>{if(token!==generation||!isIris||paused)return;const p=$('irisPortrait');if(p){const chars=chunks[index].slice(e.charIndex,e.charIndex+5);p.style.setProperty('--mouth-beat',Math.max(.7,Math.min(1.25,chars.length/4)));}};
+   utterance.onpause=()=>{if(token===generation)irisSpeaking(false)};
+   utterance.onresume=()=>{if(token===generation&&isIris)irisSpeaking(true)};
+   utterance.onend=()=>{if(token!==generation)return;irisSpeaking(false);index++;next(token)};
    utterance.onerror=e=>{if(token===generation)stop('Não foi possível reproduzir a leitura. Verifique as vozes do dispositivo ou use o leitor de tela.')};
-   synth.speak(utterance);
+   try{synth.speak(utterance)}catch{stop('Não foi possível iniciar a leitura.');}
  }
  function start(scope){panel.hidden=false;lastScope=scope;if(screenReader){status.textContent='Modo leitor de tela ativo. Use seu leitor para consultar o texto ou desative esse modo para ouvir a voz da Iris.';return}if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(!femaleVoice()){voiceNotice();stop('Nenhuma voz feminina em português disponível neste dispositivo. Consulte o texto ou seu leitor de tela.');return}if(filmAudible()){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}stop();chunks=[scope.startsWith('iris')?'':scope==='program'?'Ouvir programação.':scope==='metrics'?'Ouvir indicadores.':scope==='tutorial'?'Ouvir tutorial.':scope==='session'?'Ouvir situação da sessão.':'Ouvir informações do site.',...content(scope)].filter(Boolean);index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';next(generation)}
  if($('irisDescriptionPlay'))$('irisDescriptionPlay').onclick=()=>start('irisDescription');if($('irisWelcomePlay'))$('irisWelcomePlay').onclick=()=>start('irisWelcome');if($('irisSpeak'))$('irisSpeak').onclick=()=>start('iris');if($('irisVoiceTest')){$('irisVoiceTest').onclick=()=>{voiceNotice();start('irisVoiceTest')};}if($('readEventProgram'))$('readEventProgram').onclick=()=>start('eventProgram');$('tutorial').onclick=()=>start('tutorial');$('sessionInfo').onclick=()=>start('session');$('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');if($('readMetrics'))$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
- pause.onclick=()=>{if(!running||!supported)return;if(paused){synth.resume();paused=false;pause.textContent='Pausar leitura';status.textContent='Leitura retomada.'}else{synth.pause();paused=true;pause.textContent='Retomar leitura';status.textContent='Leitura pausada.'}};
+ pause.onclick=()=>{if(!running||!supported)return;if(paused){synth.resume();paused=false;if(lastScope.startsWith('iris'))irisSpeaking(true);pause.textContent='Pausar leitura';status.textContent='Leitura retomada.'}else{synth.pause();paused=true;irisSpeaking(false);pause.textContent='Retomar leitura';status.textContent='Leitura pausada.'}};
  $('readerStop').onclick=()=>stop('Leitura interrompida.');repeat.onclick=()=>start(lastScope);
  $('readerRate').onchange=()=>{if(running)start(lastScope)};
  document.addEventListener('sonora:announce',e=>{if(!screenReader&&readPref('sonora-eventVoice')!=='0')announce(e.detail,null,true)});document.addEventListener('focusin',e=>{if(readPref('sonora-focusVoice')!=='1'||screenReader)return;const el=e.target;if(el.matches('button,a[href],summary,input,select')){const text=el.getAttribute('aria-label')||el.labels?.[0]?.textContent||el.textContent;announce(text?.trim(),null,true)}});document.addEventListener('sonora:stopvoice',()=>{if(running||controlUtterance)stop();controlUtterance=null});
