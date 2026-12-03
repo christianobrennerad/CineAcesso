@@ -116,3 +116,6 @@ Referências: WCAG 2.2 (https://www.w3.org/TR/WCAG22/), WAI-ARIA 1.2 (https://ww
 
 ## Versão 4.1 — Iris operacional
 Menus de acessibilidade e diagnóstico de áudio com controles reais e comandos explícitos por texto ou ditado revisado. Na página inicial, ações exclusivas da sessão direcionam o visitante à sessão. Testes sonoros não são iniciados durante a exibição. A Iris não altera a projeção, não acessa dispositivos externos e não confirma resultados sem evidência.
+
+## Versão 4.2 — Descoberta e uso da Iris
+Atalho textual prioritário no cabeçalho público, opções de entrada imediatas por voz ou texto, apresentação opcional, retorno de foco ao acionador, modo de envio automático de perguntas ditadas (comandos operacionais sempre exigem revisão), autorização de microfone por visita e preservação da prioridade do áudio. Não há escuta contínua em segundo plano. Validação manual com leitores de tela ainda necessária.
