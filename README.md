@@ -98,3 +98,6 @@ Preferência feminina, masculina ou padrão do dispositivo, salva localmente, co
 
 ## Versões 3.10–3.12 — Identidade da Iris
 Saudação oficial, descrição visual acessível e avatar fornecido pelo autor, otimizado para uso móvel. O visitante pode ouvir as informações com a voz selecionada. A voz do filme tem prioridade. A Iris é uma assistente local de respostas guiadas, não um modelo generativo.
+
+## Versão 3.13 — Voz feminina
+A narração sintetizada do site e da Iris usa apenas vozes femininas em português identificadas pelo nome no navegador (preferência por pt-BR e vozes naturais). Se nenhuma for identificada, a narração própria fica indisponível; texto, leitor de tela e audiodescrições MP3 continuam acessíveis. A Iris usa ritmo ligeiramente mais lento e entonação suave. As vozes dos arquivos MP3 e dos leitores de tela externos não são alteradas.
