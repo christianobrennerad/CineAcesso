@@ -95,3 +95,6 @@ Assistente virtual local de respostas guiadas na área do visitante, com consult
 
 ## Versão 3.9 — Voz da Iris
 Preferência feminina, masculina ou padrão do dispositivo, salva localmente, com teste de voz. A síntese do navegador não informa gênero de forma padronizada: a seleção usa nomes conhecidos de vozes em português e avisa quando não identifica a preferência. A audiodescrição tem prioridade.
+
+## Versões 3.10–3.12 — Identidade da Iris
+Saudação oficial, descrição visual acessível e avatar fornecido pelo autor, otimizado para uso móvel. O visitante pode ouvir as informações com a voz selecionada. A voz do filme tem prioridade. A Iris é uma assistente local de respostas guiadas, não um modelo generativo.
