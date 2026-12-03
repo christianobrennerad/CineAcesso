@@ -437,18 +437,27 @@ iris_window=[]
 iris_clients={}
 iris_slots=asyncio.Semaphore(2)
 def iris_enabled():
-    return os.environ.get('IRIS_AI_ENABLED')=='1' and bool(os.environ.get('IRIS_OPENAI_API_KEY','').strip())
+    return os.environ.get('IRIS_AI_ENABLED')=='1' and bool(os.environ.get('IRIS_GEMINI_API_KEY','').strip())
 @app.get('/api/iris/status')
 def iris_status():
-    return {'available':iris_enabled(),'mode':'hybrid' if iris_enabled() else 'local'}
+    return {'available':iris_enabled(),'mode':'hybrid' if iris_enabled() else 'local','provider':'gemini'}
 def iris_provider(messages):
-    model=os.environ.get('IRIS_AI_MODEL','gpt-4.1-mini')
-    payload=json.dumps({'model':model,'messages':messages,'max_completion_tokens':180,'temperature':0.3,'store':False}).encode()
-    req=urllib.request.Request('https://api.openai.com/v1/chat/completions',data=payload,headers={'Authorization':'Bearer '+os.environ['IRIS_OPENAI_API_KEY'],'Content-Type':'application/json'},method='POST')
+    model=os.environ.get('IRIS_AI_MODEL','gemini-2.5-flash-lite').strip()
+    if not re.fullmatch(r'gemini-[a-z0-9.-]+',model): raise ValueError('invalid model')
+    system=messages[0]['content']
+    contents=[{'role':'user' if m['role']=='user' else 'model','parts':[{'text':m['content']}]} for m in messages[1:]]
+    # Gemini accepts consecutive user turns; combine them to preserve alternating roles.
+    combined=[]
+    for item in contents:
+        if combined and combined[-1]['role']==item['role']: combined[-1]['parts'].extend(item['parts'])
+        else: combined.append(item)
+    payload=json.dumps({'systemInstruction':{'parts':[{'text':system}]},'contents':combined,'generationConfig':{'maxOutputTokens':350,'temperature':0.3}}).encode()
+    req=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',data=payload,headers={'x-goog-api-key':os.environ['IRIS_GEMINI_API_KEY'],'Content-Type':'application/json'},method='POST')
     with urllib.request.urlopen(req,timeout=5) as res:
         result=json.loads(res.read(65536))
-    value=result['choices'][0]['message']['content']
-    if not isinstance(value,str) or not value.strip(): raise ValueError('empty response')
+    candidate=result['candidates'][0]
+    value=' '.join(p['text'] for p in candidate.get('content',{}).get('parts',[]) if isinstance(p.get('text'),str) and not p.get('thought'))
+    if not value.strip(): raise ValueError('empty response')
     return value.strip()[:900]
 @app.post('/api/iris/ask')
 async def iris_ask(req:Request):
