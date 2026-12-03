@@ -55,7 +55,48 @@ if(mode==='visitor'){
 (function initReader(){
  const synth=window.speechSynthesis, supported=!!synth&&typeof window.SpeechSynthesisUtterance==='function';
  const panel=$('readerPanel'), status=$('readerStatus'), pause=$('readerPause'), repeat=$('readerRepeat');
- let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null;
+ let chunks=[], index=0, generation=0, running=false, paused=false, lastScope='page', utterance=null, controlUtterance=null;
+ let speakControls=readPref('cine-speak-controls')!=='0';
+ const voiceButton=$('speakControls');
+ function makeSpeech(text){
+   const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.rate=Number($('readerRate').value)||1;
+   const voices=synth.getVoices(), voice=voices.find(v=>v.lang.toLowerCase()==='pt-br')||voices.find(v=>v.lang.toLowerCase().startsWith('pt'));
+   if(voice)u.voice=voice;return u;
+ }
+ function announce(text,done){
+   if(!supported||!speakControls||filmAudible()||running||!text){if(done)done();return}
+   synth.cancel();const u=makeSpeech(text);controlUtterance=u;
+   let finished=false;const finish=()=>{if(finished)return;finished=true;if(controlUtterance===u)controlUtterance=null;if(done)done()};
+   u.onend=finish;u.onerror=finish;try{synth.speak(u)}catch{finish()}
+   if(done)setTimeout(finish,1800);
+ }
+ function renderVoice(){voiceButton.setAttribute('aria-pressed',String(speakControls));voiceButton.textContent='Voz dos botões: '+(speakControls?'ligada':'desligada')}
+ renderVoice();
+ voiceButton.addEventListener('click',()=>{speakControls=!speakControls;writePref('cine-speak-controls',speakControls?'1':'0');renderVoice();if(!speakControls&&controlUtterance){synth.cancel();controlUtterance=null}if(!supported)$('controlVoiceStatus').textContent='Voz indisponível neste navegador. Utilize um leitor de tela.'});
+ const readingActions=new Set(['readPage','readProgram','readMetrics','readNav','readerRepeat','readerPause','readerStop']);
+ document.addEventListener('click',e=>{
+   const el=e.target instanceof Element?e.target.closest('button,a[href],summary,input[type=radio],input[type=checkbox]'):null;
+   if(!el||el.disabled||el.closest('[hidden]')||!speakControls||!supported)return;
+   if(el.id==='speakControls')return;
+   if(readingActions.has(el.id))return; // Os controles de leitura têm seus próprios anúncios, sem cancelar a narração.
+   if(el.matches('input[type=radio],input[type=checkbox]'))return; // change cobre mouse e teclado.
+   const text=(el.getAttribute('aria-label')||el.textContent||'').trim().replace(/\s+/g,' ');
+   if(!text||filmAudible()||running)return;
+   if(el.matches('a[href]')&&!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&!el.hasAttribute('download')&&(!el.target||el.target==='_self')){
+     const url=new URL(el.href,location.href);
+     if(url.origin===location.origin&&url.pathname===location.pathname&&url.search===location.search&&url.hash){announce(text);return}
+     if(url.origin===location.origin&&url.pathname==='/'&&!url.hash){e.preventDefault();announce(text,()=>location.assign(url.href));return}
+   }
+   announce(text);
+ });
+ document.addEventListener('change',e=>{
+   const el=e.target;
+   if(!(el instanceof Element)||!el.matches('input[type=radio],input[type=checkbox],select'))return;
+   if(el.type==='radio'&&!el.checked)return;
+   const label=el.labels&&el.labels[0]?el.labels[0].textContent.trim():el.getAttribute('aria-label')||'Opção';
+   const value=el.tagName==='SELECT'?el.selectedOptions[0]?.textContent:el.type==='checkbox'?(el.checked?'marcado':'desmarcado'):'selecionado';
+   announce(label+'. '+value);
+ });
  function filmAudible(){return ['audio','preview','video'].some(id=>{const m=$(id);return m&&!m.paused&&!m.ended})}
  function stop(message){generation++;running=false;paused=false;if(supported)synth.cancel();utterance=null;pause.disabled=true;pause.textContent='Pausar leitura';if(message)status.textContent=message}
  function visible(el){return !el.closest('[hidden],[aria-hidden="true"]')&&el.getClientRects().length>0}
@@ -75,17 +116,16 @@ if(mode==='visitor'){
    if(token!==generation||!running)return;
    if(filmAudible()){stop('Leitura interrompida para não sobrepor o áudio da sessão.');return}
    if(index>=chunks.length){stop('Leitura concluída.');return}
-   utterance=new SpeechSynthesisUtterance(chunks[index]);utterance.lang='pt-BR';utterance.rate=Number($('readerRate').value)||1;
-   const voices=synth.getVoices();const voice=voices.find(v=>v.lang.toLowerCase()==='pt-br')||voices.find(v=>v.lang.toLowerCase().startsWith('pt'));if(voice)utterance.voice=voice;
+   utterance=makeSpeech(chunks[index]);
    utterance.onend=()=>{if(token!==generation)return;index++;next(token)};
    utterance.onerror=e=>{if(token===generation)stop('Não foi possível reproduzir a leitura. Verifique as vozes do dispositivo ou use o leitor de tela.')};
    synth.speak(utterance);
  }
- function start(scope){panel.hidden=false;lastScope=scope;if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(filmAudible()){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}stop();chunks=content(scope);index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';next(generation)}
+ function start(scope){panel.hidden=false;lastScope=scope;if(!supported){status.textContent='Leitura por voz indisponível neste navegador. Utilize VoiceOver, TalkBack ou outro leitor de tela.';return}if(filmAudible()){stop('A audiodescrição do filme está em reprodução. Desative ou aguarde o áudio para ouvir as informações.');return}stop();chunks=[scope==='program'?'Ouvir programação.':scope==='metrics'?'Ouvir indicadores.':'Ouvir informações do site.',...content(scope)];index=0;running=true;pause.disabled=false;status.textContent='Lendo informações em português.';next(generation)}
  $('readPage').onclick=()=>start('page');$('readProgram').onclick=()=>start('program');$('readMetrics').onclick=()=>start('metrics');$('readNav').onclick=()=>start('page');
  pause.onclick=()=>{if(!running||!supported)return;if(paused){synth.resume();paused=false;pause.textContent='Pausar leitura';status.textContent='Leitura retomada.'}else{synth.pause();paused=true;pause.textContent='Retomar leitura';status.textContent='Leitura pausada.'}};
  $('readerStop').onclick=()=>stop('Leitura interrompida.');repeat.onclick=()=>start(lastScope);
  $('readerRate').onchange=()=>{if(running)start(lastScope)};
- for(const id of ['audio','preview','video'])$(id).addEventListener('play',()=>{if(running)stop('Leitura interrompida para não sobrepor o áudio da sessão.')});
- window.addEventListener('pagehide',()=>{if(running)stop()});
+ for(const id of ['audio','preview','video'])$(id).addEventListener('play',()=>{if(running||controlUtterance){stop('Leitura interrompida para não sobrepor o áudio da sessão.');controlUtterance=null}});
+ window.addEventListener('pagehide',()=>{if(running||controlUtterance)stop()});
 })();
