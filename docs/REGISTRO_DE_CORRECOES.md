@@ -14,3 +14,11 @@ A execução 157 não tinha captura automática configurada. Não há screenshot
 3. Reproduzir em ambiente isolado, corrigir código ou teste sem reduzir a exigência.
 4. Publicar commit e repetir testes; incluir link do reteste e evidência posterior quando necessário.
 5. Atualizar esta tabela com o diagnóstico e o resultado real. Falhas sem captura (por exemplo, instalação ou backend) usam logs e XML.
+
+## QA-002 — Instalação do Chromium
+- Execução: [159](https://github.com/christianobrennerad/Sonora-AD/actions/runs/47065434438), commit `9472e5b`.
+- Evidência: [artefato de qualidade](https://github.com/christianobrennerad/Sonora-AD/actions/runs/47065434438/artifacts/15699337529) e logs da instalação. Sem screenshot: navegador não iniciou.
+- Esperado: instalação do Chromium e execução das suítes de navegador.
+- Obtido: Playwright 1.51.1 não suporta Ubuntu 26.04; 23 testes pytest passaram; Playwright e Cucumber não executados.
+- Correção: fixar runner Ubuntu 24.04, compatível com a versão do Playwright, e incluir instalação de dependências e Chromium no resumo de resultados.
+- Status: correção publicada; aguardando reteste integral.

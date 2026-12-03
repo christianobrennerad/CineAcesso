@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +42,8 @@ jobs:
       - name: Registro de resultados
         if: always()
         env:
+          DEPS: ${{ steps.deps.outcome }}
+          CHROMIUM: ${{ steps.chromium.outcome }}
           API: ${{ steps.api.outcome }}
           SYNTAX: ${{ steps.syntax.outcome }}
           BROWSER: ${{ steps.browser.outcome }}

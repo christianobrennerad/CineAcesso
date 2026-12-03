@@ -17,7 +17,7 @@ for name,filename in [('API','pytest.xml'),('Playwright','playwright.xml'),('BDD
             tests.append({'nome':case.get('name'),'status':status,'erro':None if failure is None else (failure.get('message') or failure.text or '')[:3000]})
         rows.append({'suite':name,'status':'falha' if any(t['status']=='falha' for t in tests) else 'relatório gerado','testes':tests})
     except ET.ParseError as exc: rows.append({'suite':name,'status':'relatório inválido','erro':str(exc),'testes':[]})
-outcomes={k:os.getenv(k,'') for k in ('API','SYNTAX','BROWSER','BDD')}
+outcomes={k:os.getenv(k,'') for k in ('API','SYNTAX','DEPS','CHROMIUM','BROWSER','BDD')}
 data={'commit':os.getenv('GITHUB_SHA'),'execucao':os.getenv('GITHUB_RUN_ID'),'etapas':outcomes,'suites':rows,'evidencias':[str(p.relative_to(root)) for p in root.rglob('*') if p.is_file() and p.suffix in ('.png','.zip','.webm')]}
 (root/'resultado.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
 lines=['# Relatório de qualidade Sonora AD','','| Suíte | Sucesso | Falha | Ignorado | Estado |','|---|---:|---:|---:|---|']
