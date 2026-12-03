@@ -122,3 +122,6 @@ Atalho textual prioritário no cabeçalho público, opções de entrada imediata
 
 ## Versão 4.3 — Boas-vindas por voz
 Ao abrir Iris por qualquer acionador, a saudação é solicitada imediatamente mediante gesto do visitante, se habilitada. Preferência desativável, alternativa em texto e aviso para leitor de tela, proteção de áudio da sessão. A síntese exige voz feminina em português disponível no dispositivo.
+
+## Versão 4.4 — Hierarquia visual e heurísticas de Nielsen
+Cabeçalho com ações prioritárias Iris e Ouvir página, configuração agrupada em aparência, leitura/movimento e tecnologias assistivas. Controles preservados, rótulos claros, estado expandido nativo, fechamento por Escape e retorno de foco. Layout responsivo e suporte a ampliação. Referência: https://www.nngroup.com/articles/ten-usability-heuristics/ . Avaliação heurística parcial; não substitui testes de usabilidade.
