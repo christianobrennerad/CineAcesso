@@ -13,7 +13,9 @@ RECOVERY_REVISION=os.environ.get('SONORA_PASSWORD_RESET','1')
 LOCK=threading.RLock(); MAX={'video':500*1024**2,'audio':30*1024**2}
 app=FastAPI(title='Sonora AD')
 try: films=json.loads((DATA/'films.json').read_text())
-except FileNotFoundError: films=[]
+except (OSError,ValueError): films=[]
+if not isinstance(films,list): films=[]
+films=[f for f in films if isinstance(f,dict) and isinstance(f.get('id'),str) and isinstance(f.get('title'),str)]
 visitors={}
 EVENT_PROGRAM_FILE=DATA/'event-program.json'
 def event_program():
@@ -337,7 +339,10 @@ def address(req:Request):
 @app.middleware('http')
 async def page_cache(req,call_next):
     response=await call_next(req)
-    if req.url.path in ('/','/admin') or req.url.path.startswith('/api/admin/') or req.url.path.endswith('.html'): response.headers['Cache-Control']='no-store'
+    if req.url.path in ('/','/admin','/sw.js') or req.url.path.startswith('/api/') or req.url.path.endswith('.html'): response.headers['Cache-Control']='no-store'
+    response.headers.setdefault('X-Content-Type-Options','nosniff')
+    response.headers.setdefault('Referrer-Policy','strict-origin-when-cross-origin')
+    response.headers.setdefault('X-Frame-Options','DENY')
     return response
 
 @app.websocket('/ws/state')

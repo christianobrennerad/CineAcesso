@@ -140,3 +140,6 @@ A leitura não inclui o rótulo visual Iris. Reconhecimento em português com at
 
 ## Versão 4.7 — Novo retrato da Iris
 Retrato aprovado com óculos de sol e cabelo cacheado volumoso; descrição acessível atualizada, indicador visual de fala e escuta com movimento reduzível. A animação labial experimental foi substituída por ondas de estado para evitar distorção facial.
+
+## Versão 4.8 — Estabilidade e confiabilidade
+Rejeição de snapshots antigos durante conexão; controle de geração para reprodução assíncrona; falhas de mídia separadas de bloqueios de autoplay; reconexão WebSocket com espera progressiva e fallback HTTP; desconexão após 4,5 s sem atualização; presença a cada 5 s; liberação de timers ao sair. Cache versionado, cabeçalhos de segurança, foco e reflow melhorados. Nenhuma garantia de latência, conformidade WCAG ou capacidade sem testes reais. Hospedagem gratuita permanece efêmera.
