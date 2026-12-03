@@ -1,6 +1,6 @@
 # Sonora AD — O cinema para todos
 
-MVP v1.3 de acessibilidade e inclusão cultural, com audiodescrição pré-gravada sincronizada em tempo real com exibições audiovisuais, programação digital acessível e acesso via QR Code ou link, utilizando Wi-Fi, 4G e 5G.
+Versão 3.0 de acessibilidade e inclusão cultural, com audiodescrição pré-gravada sincronizada em tempo real com exibições audiovisuais, programação digital acessível e acesso via QR Code ou link, utilizando Wi-Fi, 4G e 5G.
 
 ## Mostra audiovisual
 
@@ -21,7 +21,7 @@ Abra http://localhost:8000/?mode=admin e copie a chave administrativa exibida no
 
 ## Hospedagem pública HTTPS
 
-O Dockerfile permite implantação em uma hospedagem de contêineres. Configure CINE_PUBLIC_URL com a origem HTTPS pública (sem caminho), CINE_TOKEN com uma chave aleatória forte e PORT conforme o serviço. Monte armazenamento persistente em /app/data (ou configure CINE_DATA). Use apenas uma instância/processo, pois a sessão está em memória. Desative a suspensão automática durante a mostra. O painel estará em /?mode=admin e o link do visitante em /ouvir. O QR será gerado a partir do endereço público. Não divulgue a chave administrativa. GitHub Pages não executa o servidor Python. Hospedagem ainda não provisionada.
+O Dockerfile permite implantação em uma hospedagem de contêineres. Configure CINE_PUBLIC_URL com a origem HTTPS pública (sem caminho), CINE_TOKEN com uma chave aleatória forte e PORT conforme o serviço. Monte armazenamento persistente em /app/data (ou configure CINE_DATA). Use apenas uma instância/processo, pois a sessão está em memória. Desative a suspensão automática durante a mostra. O painel estará em /?mode=admin e o link do visitante em /ouvir. O QR será gerado a partir do endereço público. Não divulgue a chave administrativa. GitHub Pages não executa o servidor Python. A hospedagem pública está provisionada; o endereço deve ser confirmado no painel Render.
 
 Para um ensaio temporário, um túnel HTTPS (por exemplo, cloudflared tunnel --url http://localhost:8000) permite testar dados móveis. O endereço temporário pode mudar; não é indicado como infraestrutura definitiva. Use apenas mídia cuja exposição pública esteja autorizada.
 
@@ -36,7 +36,7 @@ Para um ensaio temporário, um túnel HTTPS (por exemplo, cloudflared tunnel --u
 
 ## Ensaio, indicadores e acessibilidade
 
-O modo ensaio permite testar o áudio sem transmitir ao público. A programação se atualiza nos celulares. O painel informa conexões anônimas recentes, prontidão e desvio estimado. A correção automática consulta o servidor a cada 500 ms e ajusta desvios superiores a 350 ms (meta, não garantia). O visitante pode ajustar o tempo entre -3 e +3 segundos. Se a conexão falhar, o cliente tenta reconectar. O operador deve manter o painel ativo durante toda a sessão.
+O modo ensaio permite testar o áudio sem transmitir ao público. A programação se atualiza nos celulares. O painel informa conexões anônimas recentes, prontidão e desvio estimado. A correção automática recebe o estado por WebSocket e usa consultas HTTP a cada 500 ms como contingência e ajusta desvios superiores a 350 ms (meta, não garantia). O visitante pode ajustar o tempo entre -3 e +3 segundos. Se a conexão falhar, o cliente tenta reconectar. O operador deve manter o painel ativo durante toda a sessão.
 
 O aplicativo inclui controles semânticos, contraste ampliado e ampliação de texto. Ainda requer avaliação com pessoas cegas, VoiceOver e TalkBack, e testes em iOS/Android com Wi-Fi e 4G/5G. O navegador decide quanto áudio pré-carregar; o aplicativo não garante funcionamento offline nem a reprodução automática sem autorização. Cinco faixas de 3–4 minutos a 128 kbps consomem aproximadamente 14,4–19,2 MB, além do tráfego de controle.
 
@@ -63,3 +63,6 @@ A pasta data/ fica fora do Git. Não há arquivos reais dos curtas nem das audio
 ## Posicionamento institucional
 
 O Sonora AD nasceu no ambiente universitário e encontra-se em desenvolvimento e validação acadêmica. A disponibilização para eventos acadêmicos depende de solicitação prévia, análise de demanda e viabilidade técnica e operacional. Atualmente não funciona em cinemas comerciais nem possui integração com redes comerciais de exibição ou streaming. O projeto contempla futuras aplicações comerciais e parcerias institucionais, preservando seus princípios de acessibilidade, inclusão e autonomia.
+
+## Acessibilidade 3.0
+Tutorial falado, teste de fones por tom suave, preparação em cinco etapas, avisos configuráveis, personalização de texto e paleta, modo simplificado, voz opcional ao foco, vibração opcional, Wake Lock e Media Session quando disponíveis, preparação manual da próxima faixa e manifesto PWA. O service worker armazena apenas recursos estáticos, nunca estado da sessão ou mídia. A instalação e a execução em segundo plano dependem do navegador. A homologação real com leitores de tela e participantes voluntários permanece necessária.
