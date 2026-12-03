@@ -358,6 +358,50 @@ def test_tone():
         w.writeframes(b''.join(struct.pack('<h',int(2500*math.sin(2*math.pi*440*i/16000)*min(1,i/800,(32000-i)/800))) for i in range(32000)))
     return Response(buf.getvalue(),media_type='audio/wav',headers={'Cache-Control':'public,max-age=86400'})
 
+# Anonymous aggregate feedback; no free text, credentials or visitor identifiers.
+FEEDBACK_FILE=DATA/'feedback.json'
+FEEDBACK_CATEGORIES=('none','navigation','voice','sync','connection','audio','other')
+def feedback_data():
+    try:
+        d=json.loads(FEEDBACK_FILE.read_text(encoding='utf-8'))
+        return {'ratings':{str(i):int(d.get('ratings',{}).get(str(i),0)) for i in range(1,6)},'categories':{k:int(d.get('categories',{}).get(k,0)) for k in FEEDBACK_CATEGORIES}}
+    except (OSError,ValueError,TypeError,AttributeError):
+        return {'ratings':{str(i):0 for i in range(1,6)},'categories':{k:0 for k in FEEDBACK_CATEGORIES}}
+def feedback_summary():
+    d=feedback_data()
+    n=sum(d['ratings'].values())
+    return dict(d,total=n,average=round(sum(int(k)*v for k,v in d['ratings'].items())/n,2) if n else None)
+feedback_recent={}
+@app.post('/api/feedback')
+async def submit_feedback(req:Request):
+    b=await body_object(req)
+    rating=b.get('rating'); category=b.get('category','none')
+    if type(rating) is not int or not 1<=rating<=5 or category not in FEEDBACK_CATEGORIES:
+        raise HTTPException(400,'Avaliação inválida')
+    if req.headers.get('sec-fetch-site') not in (None,'same-origin','none'):
+        raise HTTPException(403,'Origem inválida')
+    ip=req.client.host if req.client else 'unknown'
+    with LOCK:
+        now=time.monotonic()
+        for k in list(feedback_recent):
+            if now-feedback_recent[k]>10: del feedback_recent[k]
+        if ip in feedback_recent or len(feedback_recent)>=2000:
+            raise HTTPException(429,'Aguarde alguns segundos antes de enviar outra avaliação.')
+        d=feedback_data()
+        d['ratings'][str(rating)]+=1;d['categories'][category]+=1
+        tmp=FEEDBACK_FILE.with_suffix('.tmp')
+        tmp.write_text(json.dumps(d),encoding='utf-8');tmp.replace(FEEDBACK_FILE)
+        feedback_recent[ip]=now
+    return {'ok':True}
+@app.get('/api/admin/feedback')
+def admin_feedback(req:Request):
+    auth(req)
+    with LOCK: return feedback_summary()
+@app.get('/api/admin/report')
+def admin_report(req:Request):
+    auth(req)
+    with LOCK:
+        return {'version':1,'exportedAt':time.time(),'eventProgram':event_program(),'films':[f.copy() for f in films],'metrics':metrics(req),'feedback':feedback_summary(),'includesMedia':False}
 app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 if __name__=='__main__':
     import uvicorn
