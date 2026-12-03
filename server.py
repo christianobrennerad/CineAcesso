@@ -1,4 +1,4 @@
-import subprocess, shutil, asyncio, wave, math, struct
+import subprocess, shutil, asyncio, wave, math, struct, hashlib
 import os, time, json, secrets, socket, re, threading, io
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -23,6 +23,26 @@ async def body_object(req):
 
 ADMIN_COOKIE='sonora_admin'
 ADMIN_TTL=8*60*60
+PASSWORD_FILE=DATA/'admin-password.json'
+PASSWORD_ROUNDS=600000
+# The environment key remains an offline recovery credential only if the file is removed by the operator.
+def verify_password(password):
+    if not isinstance(password,str) or len(password)>256: return False
+    if not PASSWORD_FILE.exists(): return secrets.compare_digest(password.encode(),TOKEN.encode())
+    try:
+        record=json.loads(PASSWORD_FILE.read_text(encoding='utf-8'))
+        digest=hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(record['salt']),PASSWORD_ROUNDS)
+        return secrets.compare_digest(digest,bytes.fromhex(record['hash']))
+    except (OSError,ValueError,KeyError,TypeError): return False
+
+def store_password(password):
+    salt=secrets.token_bytes(32)
+    digest=hashlib.pbkdf2_hmac('sha256',password.encode(),salt,PASSWORD_ROUNDS)
+    tmp=PASSWORD_FILE.with_suffix('.tmp')
+    fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+    with os.fdopen(fd,'w',encoding='utf-8') as f:
+        json.dump({'salt':salt.hex(),'hash':digest.hex()},f);f.flush();os.fsync(f.fileno())
+    os.replace(tmp,PASSWORD_FILE)
 admin_sessions={}
 login_attempts={}
 def admin_session(req):
@@ -36,7 +56,7 @@ def admin_session(req):
 def auth(req):
     # API token for trusted scripts; browser uses an HttpOnly session.
     supplied=req.headers.get('x-admin-token','')
-    if supplied and secrets.compare_digest(supplied.encode(),TOKEN.encode()): return
+    if supplied and not PASSWORD_FILE.exists() and secrets.compare_digest(supplied.encode(),TOKEN.encode()): return
     if not admin_session(req): raise HTTPException(403,'Sessão administrativa inválida ou expirada')
     if req.method not in ('GET','HEAD'):
         if req.headers.get('x-sonora-admin')!='1': raise HTTPException(403,'Requisição administrativa inválida')
@@ -57,13 +77,43 @@ async def admin_login(req:Request):
             if now-v[0]>=300: login_attempts.pop(k,None)
         start,count=login_attempts.get(ip,(now,0))
         if count>=5: raise HTTPException(429,'Muitas tentativas. Tente novamente em cinco minutos.')
-        if not secrets.compare_digest(password.encode(),TOKEN.encode()):
+        if not verify_password(password):
             login_attempts[ip]=(start,count+1)
             raise HTTPException(403,'Chave administrativa incorreta.')
         login_attempts.pop(ip,None)
         for k,v in list(admin_sessions.items()):
             if v<=now: admin_sessions.pop(k,None)
         admin_sessions.pop(req.cookies.get(ADMIN_COOKIE,''),None)
+        sid=secrets.token_urlsafe(32);admin_sessions[sid]=now+ADMIN_TTL
+    response=Response('{"ok":true}',media_type='application/json',headers={'Cache-Control':'no-store'})
+    response.set_cookie(ADMIN_COOKIE,sid,max_age=ADMIN_TTL,httponly=True,secure=secure_cookie(req),samesite='strict',path='/')
+    return response
+
+@app.post('/api/admin/password')
+async def change_admin_password(req:Request):
+    if not admin_session(req): raise HTTPException(403,'Sessão administrativa expirada')
+    auth(req)
+    b=await body_object(req)
+    current,new,confirmation=b.get('current'),b.get('new'),b.get('confirmation')
+    if not all(isinstance(v,str) and len(v)<=256 for v in (current,new,confirmation)):
+        raise HTTPException(400,'Preencha os três campos.')
+    if len(new)<12 or not new.strip(): raise HTTPException(400,'Use uma senha com pelo menos 12 caracteres.')
+    if new!=confirmation: raise HTTPException(400,'A confirmação não corresponde à nova senha.')
+    if new==current: raise HTTPException(400,'Escolha uma senha diferente da atual.')
+    ip=req.client.host if req.client else 'unknown'
+    now=time.monotonic()
+    with LOCK:
+        if not admin_session(req): raise HTTPException(403,'Sessão administrativa expirada')
+        start,count=login_attempts.get(ip,(now,0))
+        if now-start>=300: start,count=now,0
+        if count>=5: raise HTTPException(429,'Muitas tentativas. Tente novamente em cinco minutos.')
+        if not verify_password(current):
+            login_attempts[ip]=(start,count+1)
+            raise HTTPException(400,'A senha atual está incorreta.')
+        try: store_password(new)
+        except OSError: raise HTTPException(503,'Não foi possível salvar a senha. A senha anterior permanece válida.')
+        login_attempts.pop(ip,None)
+        admin_sessions.clear()
         sid=secrets.token_urlsafe(32);admin_sessions[sid]=now+ADMIN_TTL
     response=Response('{"ok":true}',media_type='application/json',headers={'Cache-Control':'no-store'})
     response.set_cookie(ADMIN_COOKIE,sid,max_age=ADMIN_TTL,httponly=True,secure=secure_cookie(req),samesite='strict',path='/')
@@ -264,5 +314,7 @@ def test_tone():
 app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 if __name__=='__main__':
     import uvicorn
-    print(f'\nSonora AD — chave do organizador: {TOKEN}\nAbra http://localhost:{os.environ.get("PORT","8000")}/admin\n',flush=True)
+    if not PASSWORD_FILE.exists() and not os.environ.get('CINE_TOKEN'):
+        print(f'\nSonora AD — chave inicial do organizador: {TOKEN}',flush=True)
+    print(f'Abra http://localhost:{os.environ.get("PORT","8000")}/admin',flush=True)
     uvicorn.run(app,host='0.0.0.0',port=int(os.environ.get('PORT','8000')))
